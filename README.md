@@ -1,6 +1,7 @@
 # Kilocoach PWA
 
-Nachbau der Android-App [Kilocoach](https://github.com/dgi-ct/kilocoach) (c't, MIT-Lizenz) als Progressive Web App.
+Inoffizieller Port der Android-App [Kilocoach](https://github.com/dgi-ct/kilocoach) (c't, MIT-Lizenz) als Progressive Web App,
+im Wesentlichen mit [Claude Code](https://claude.com/claude-code) erstellt.
 Zielplattform vorerst: **Chrome auf Android**. Alle Daten bleiben im Browser (IndexedDB), es gibt kein Konto und keinen Server.
 
 ## Loslegen
@@ -12,8 +13,9 @@ npm run dev       # Entwicklungsserver
 npm run build     # Produktionsbuild nach dist/
 ```
 
-Fürs Handy: `dist/` auf einen HTTPS-Host legen (z. B. GitHub Pages mit `BASE=/<repo>/ npm run build`),
-in Chrome öffnen und „App installieren“ wählen. Service Worker und Kamera brauchen HTTPS.
+Fürs Handy: <https://dipe.github.io/kilocoach-pwa/> in Chrome öffnen und „App installieren“ wählen.
+Jeder Push auf `main` wird getestet und dort veröffentlicht (`.github/workflows/pages.yml`).
+Für andere Hosts `BASE=/<pfad>/ npm run build` und `dist/` per HTTPS ausliefern; Service Worker und Kamera brauchen HTTPS.
 
 ## Stand
 
