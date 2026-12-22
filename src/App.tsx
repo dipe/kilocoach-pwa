@@ -1,5 +1,4 @@
 // App-Hülle: Onboarding, solange kein Profil existiert, danach fünf Tabs wie im Original. Dazu Update-Hinweis und dauerhafter Speicher.
-// Noch nicht gebaute Bildschirme zeigen einen Platzhalter.
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
@@ -8,13 +7,14 @@ import { db, requestPersistentStorage } from "./data/db";
 import { seedIfEmpty } from "./data/seed";
 import type { Profile } from "./domain/model";
 import { ActivitiesScreen } from "./ui/ActivitiesScreen";
-import { BackupReminder } from "./ui/BackupReminder";
+import { DashboardScreen } from "./ui/DashboardScreen";
+import { DayCheckScreen } from "./ui/DayCheckScreen";
 import { MealsScreen } from "./ui/MealsScreen";
 import { Onboarding } from "./ui/Onboarding";
 import { ProfileScreen } from "./ui/ProfileScreen";
 import { SettingsScreen } from "./ui/SettingsScreen";
 import { WeightScreen } from "./ui/WeightScreen";
-import { useRoute } from "./ui/hooks";
+import { hrefTo, useRoute } from "./ui/hooks";
 
 const TABS = [
   { path: "", label: "Start" },
@@ -27,10 +27,11 @@ const TABS = [
 /** Unterseiten, die ihr Tab selbst zeigt, damit dort der gewählte Tag erhalten bleibt. */
 const TAB_PAGES: Record<string, string> = { "mahlzeiten/getraenke": "Getränke verwalten", "aktivitaeten/typen": "Aktivitätstypen" };
 /** Unterseiten von „Mehr“. */
-const PAGES = [
+const MORE = [
   { path: "mehr/profil", label: "Profil", render: (profile: Profile) => <ProfileScreen profile={profile} /> },
   { path: "mehr/einstellungen", label: "Einstellungen", render: () => <SettingsScreen /> },
 ];
+const PAGES = [{ path: "tagescheck", label: "Tagescheck", render: () => <DayCheckScreen /> }, ...MORE];
 
 export function App() {
   const [persisted, setPersisted] = useState<boolean | null>(null);
@@ -63,15 +64,16 @@ export function App() {
 }
 
 function Home({ profile }: { profile: Profile }) {
-  const route = useRoute();
-  const tab = TABS.find((t) => t.path === route.split("/")[0]) ?? TABS[0]!;
-  const page = PAGES.find((p) => p.path === route);
-  const tabPage = TAB_PAGES[route];
+  const { path, params } = useRoute();
+  const tab = TABS.find((t) => t.path === path.split("/")[0]) ?? TABS[0]!;
+  const page = PAGES.find((p) => p.path === path);
+  const tabPage = TAB_PAGES[path];
   return (
     <>
       <main className="content">
-        {(page || tabPage) && <a className="back" href={`#/${tab.path}`}>‹ {tab.label}</a>}
-        <h1>{tabPage ?? page?.label ?? tab.label}</h1>
+        {(page || tabPage) && <a className="back" href={hrefTo(tab.path, tabPage ? params : {})}>‹ {tab.label}</a>}
+        {/* Die Startseite nennt in der Überschrift die laufende Woche. */}
+        {(page || tab.path !== "") && <h1>{tabPage ?? page?.label ?? tab.label}</h1>}
         {page ? page.render(profile) : <TabContent path={tab.path} profile={profile} manage={tabPage !== undefined} />}
       </main>
       <nav className="tabs" aria-label="Hauptnavigation">
@@ -92,13 +94,8 @@ function TabContent({ path, profile, manage }: { path: string; profile: Profile;
     case "gewicht":
       return <WeightScreen />;
     case "mehr":
-      return <nav className="card menu" aria-label="Mehr">{PAGES.map((p) => <a key={p.path} href={`#/${p.path}`}>{p.label}</a>)}</nav>;
+      return <nav className="card menu" aria-label="Mehr">{MORE.map((p) => <a key={p.path} href={`#/${p.path}`}>{p.label}</a>)}</nav>;
     default:
-      return (
-        <>
-          {path === "" && <BackupReminder profile={profile} />}
-          <p className="muted">Dieser Bildschirm ist noch nicht gebaut.</p>
-        </>
-      );
+      return <DashboardScreen profile={profile} />;
   }
 }

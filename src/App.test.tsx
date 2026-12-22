@@ -31,7 +31,7 @@ async function onboard() {
   fireEvent.click(screen.getByLabelText("männlich"));
   type("Gewicht (kg)", "80,5");
   fireEvent.click(button("Weiter"));
-  await screen.findByRole("heading", { name: "Start" });
+  await screen.findByRole("heading", { name: "Woche 1" });
 }
 
 it("Onboarding zeigt Fehler nur an berührten Feldern und sperrt „Weiter“", async () => {
@@ -182,7 +182,7 @@ it("Getränke: hinzufügen, tippen, rückgängig, verwalten ohne den Reiter zu v
   fireEvent.click(button("Rückgängig"));
   expect(await screen.findByText("1 l · 420 kcal")).toBeTruthy();
 
-  location.hash = "#/mahlzeiten/getraenke";
+  fireEvent.click(screen.getByRole("link", { name: "Getränke verwalten" }));
   fireEvent.click(await screen.findByRole("button", { name: "Bier: Favorit" }));
   await waitFor(() => expect(button("Bier: Favorit").getAttribute("aria-pressed")).toBe("true"));
   fireEvent.click(button("Neues Getränk"));
@@ -192,7 +192,7 @@ it("Getränke: hinzufügen, tippen, rückgängig, verwalten ohne den Reiter zu v
   expect(screen.getByText("Ganze Zahl von 1 bis 9000")).toBeTruthy();
   fireEvent.click(button("Abbrechen"));
 
-  location.hash = "#/mahlzeiten";
+  fireEvent.click(screen.getByRole("link", { name: "‹ Mahlzeiten" }));
   expect(await screen.findByRole("region", { name: "Bier" })).toBeTruthy();
   fireEvent.click(button("Cola löschen"));
   await waitFor(() => expect(screen.queryByRole("region", { name: "Cola" })).toBeNull());
@@ -236,4 +236,58 @@ it("Aktivität und Schritte eintragen, Typ bearbeiten, Löschschutz", async () =
   type("MET", "24");
   fireEvent.click(button("Speichern"));
   expect(await screen.findByText("Zwischen 1 und 23")).toBeTruthy();
+});
+
+it("Startseite und Tagescheck: eintragen, ergänzen, Getränk zurücksetzen und zurückholen", async () => {
+  await onboard();
+  expect(screen.getByText("Heute noch nichts erfasst")).toBeTruthy();
+  expect(screen.getByText("zu wenig Daten")).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", { name: "Getränk" }));
+  expect((await screen.findByRole("button", { name: "Getränke" })).getAttribute("aria-pressed")).toBe("true");
+  fireEvent.click(button("Getränk hinzufügen"));
+  fireEvent.click(screen.getByRole("button", { name: /Cola/ }));
+  fireEvent.click(await screen.findByRole("button", { name: "0,33 Liter" }));
+  await waitFor(async () => expect(await db.intake.count()).toBe(1));
+  fireEvent.click(button("Manuell"));
+  type("Name", "Pasta");
+  type("kcal", "3000");
+  fireEvent.click(button("Hinzufügen"));
+  await waitFor(async () => expect(await db.intake.count()).toBe(2));
+
+  fireEvent.click(screen.getByRole("link", { name: "Tagescheck" }));
+  await screen.findByRole("heading", { name: "Tagescheck" });
+  expect(await screen.findByText("Mahlzeiten: 3.000 kcal")).toBeTruthy();
+  expect(screen.getByText("Aktivitäten: 0 kcal")).toBeTruthy();
+  expect(screen.getByText("Heute – zählt ab 03:00")).toBeTruthy();
+  expect(screen.getByRole("img", { name: /^Bilanz \+/ })).toBeTruthy();
+  fireEvent.click(button("Zurücksetzen"));
+  expect(await screen.findByText("Getränke: 0 kcal")).toBeTruthy();
+  fireEvent.click(button("Rückgängig"));
+  await waitFor(() => expect(screen.queryByText("Getränke: 0 kcal")).toBeNull());
+});
+
+it("Tag aus der Adresse: Grenzen, unlesbar gilt heute, Startseite führt zum ältesten offenen Tag", async () => {
+  await onboard();
+  const settings = (await db.kv.get("app"))!.value as { startDate: string };
+  const before = (n: number) => new Date(Date.parse(settings.startDate) - n * 864e5).toISOString().slice(0, 10);
+  await db.kv.put({ key: "app", value: { ...settings, startDate: before(3) } });
+  fireEvent.click(await screen.findByRole("link", { name: /3 Vortage\s*ohne Einträge/ }));
+  expect(await screen.findByText("Ohne Einträge – zählt nicht")).toBeTruthy();
+  expect(location.hash).toBe(`#/tagescheck?tag=${before(3)}`);
+  expect(button("Voriger Tag").disabled).toBe(true);
+
+  fireEvent.click(screen.getByRole("link", { name: "Mahlzeit ergänzen" }));
+  expect(await screen.findByRole("button", { name: "Hinzufügen" })).toBeTruthy();
+  type("Name", "Brot");
+  type("kcal", "500");
+  fireEvent.click(button("Hinzufügen"));
+  await waitFor(async () => expect((await db.intake.toArray())[0]?.logicalDate).toBe(before(3)));
+  fireEvent.click(screen.getByRole("link", { name: "Tagescheck" }));
+  expect(await screen.findByText("Ungültig (zählt nicht)")).toBeTruthy();
+  expect(screen.getByText(/liegt unter der Mindestzufuhr/)).toBeTruthy();
+
+  location.hash = "#/tagescheck?tag=2026-13-99";
+  expect(await screen.findByText("Heute – zählt ab 03:00")).toBeTruthy();
+  location.hash = "#/tagescheck?tag=2020-01-01";
+  await waitFor(() => expect(button("Voriger Tag").disabled).toBe(true));
 });

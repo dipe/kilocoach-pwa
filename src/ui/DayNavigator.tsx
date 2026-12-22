@@ -1,10 +1,10 @@
 import { useRef } from "react";
 import { formatDate } from "../domain/format";
 import { type LogicalDate, minusDays, plusDays } from "../domain/time";
-import type { SelectedDay } from "./hooks";
+import { type SelectedDay, hrefTo } from "./hooks";
 
-/** Datumszeile ‹ Heute, 22.12.2026 ›; ein Tipp auf das Datum öffnet den Kalender des Browsers. Grenzen: Starttag bis heute. */
-export function DayNavigator({ date, min, today, onChange }: SelectedDay) {
+/** Datumszeile ‹ Heute, 22.12.2026 ›; ein Tipp auf das Datum öffnet den Kalender des Browsers. Grenzen: Starttag bis heute. `checkLink` führt zum Tagescheck des Tages. */
+export function DayNavigator({ date, min, today, onChange, checkLink = false }: SelectedDay & { checkLink?: boolean }) {
   const picker = useRef<HTMLInputElement>(null);
   return (
     <div className="day">
@@ -21,6 +21,7 @@ export function DayNavigator({ date, min, today, onChange }: SelectedDay) {
           }} />
       </span>
       <button className="icon arrow" aria-label="Nächster Tag" disabled={date >= today} onClick={() => onChange(plusDays(date, 1))}>›</button>
+      {checkLink && <a href={hrefTo("tagescheck", { tag: date === today ? null : date })}>Tagescheck</a>}
     </div>
   );
 }

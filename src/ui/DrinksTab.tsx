@@ -8,6 +8,7 @@ import type { DrinkType, IntakeEntry } from "../domain/model";
 import type { LogicalDate } from "../domain/time";
 import { Dialog } from "./Dialog";
 import { TextField } from "./TextField";
+import { hrefTo, useRoute } from "./hooks";
 import { Icon } from "./icons";
 
 /** Je Tag und Getränk die früheren Stände, neuester zuletzt. Ein Getränk mit (auch leerem) Verlauf behält seine Karte bei 0 l. */
@@ -57,30 +58,21 @@ interface Props { date: LogicalDate; entries: IntakeEntry[]; types: DrinkType[];
 
 export function DrinksTab({ date, entries, types, history }: Props) {
   const [query, setQuery] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  const past = history.of(date);
-  const { rows, addable } = drinkRows(types, entries, [...types.filter((t) => t.favorite).map((t) => t.id), ...Object.keys(past)]);
-  // Anders als bei Formularen zählt hier jeder Tipp, auch schnelle hintereinander.
-  const run = (action: Promise<void>) => void action.then(() => setFailed(false), () => setFailed(true));
+  const { params } = useRoute();
+  const { rows, addable } = drinkRows(types, entries, [...types.filter((t) => t.favorite).map((t) => t.id), ...Object.keys(history.of(date))]);
   const shown = addable.filter((t) => matchesQuery(t, query ?? ""));
 
   return (
     <>
       <h2 className="sum">Getränke: {formatKcal(sumKcal(entries.filter((e) => e.source === "DRINK")))}</h2>
-      {failed && <p className="error" role="alert">Das hat nicht geklappt. Bitte noch einmal versuchen.</p>}
       {rows.length === 0 && (
         <p>{addable.length === 0
           ? "Es gibt noch keine Getränke. Lege sie unter „Getränke verwalten“ an."
           : "Noch keine Favoriten. Markiere Getränke unter „Getränke verwalten“ mit dem Stern oder füge eins hinzu."}</p>
       )}
-      {rows.map((row) => (
-        <DrinkCard key={row.typeId} row={row} canUndo={(past[row.typeId]?.length ?? 0) > 0}
-          onChange={(ml) => run(history.change(date, row.typeId, ml))}
-          onUndo={() => run(history.undo(date, row.typeId))}
-          onDelete={() => run(history.remove(date, row.typeId))} />
-      ))}
+      <DrinkCards date={date} rows={rows} history={history} />
       <button className="primary full" disabled={addable.length === 0} onClick={() => setQuery("")}>Getränk hinzufügen</button>
-      <a className="button outlined full gap" href="#/mahlzeiten/getraenke">Getränke verwalten</a>
+      <a className="button outlined full gap" href={hrefTo("mahlzeiten/getraenke", params)}>Getränke verwalten</a>
       {query !== null && (
         <Dialog title="Getränk hinzufügen" onClose={() => setQuery(null)}>
           <TextField label="Getränk suchen" type="search" value={query} onChange={setQuery} />
@@ -100,9 +92,28 @@ export function DrinksTab({ date, entries, types, history }: Props) {
   );
 }
 
+/** Karten mit den Mengen-Knöpfen; auch im Tagescheck. */
+export function DrinkCards({ date, rows, history }: { date: LogicalDate; rows: DrinkRow[]; history: ReturnType<typeof useDrinkHistory> }) {
+  const [failed, setFailed] = useState(false);
+  const past = history.of(date);
+  // Anders als bei Formularen zählt hier jeder Tipp, auch schnelle hintereinander.
+  const run = (action: Promise<void>) => void action.then(() => setFailed(false), () => setFailed(true));
+  return (
+    <>
+      {failed && <p className="error" role="alert">Das hat nicht geklappt. Bitte noch einmal versuchen.</p>}
+      {rows.map((row) => (
+        <DrinkCard key={row.typeId} row={row} canUndo={(past[row.typeId]?.length ?? 0) > 0}
+          onChange={(ml) => run(history.change(date, row.typeId, ml))}
+          onUndo={() => run(history.undo(date, row.typeId))}
+          onDelete={() => run(history.remove(date, row.typeId))} />
+      ))}
+    </>
+  );
+}
+
 interface CardProps { row: DrinkRow; canUndo: boolean; onChange: (ml: number | null) => void; onUndo: () => void; onDelete: () => void }
 
-export function DrinkCard({ row, canUndo, onChange, onUndo, onDelete }: CardProps) {
+function DrinkCard({ row, canUndo, onChange, onUndo, onDelete }: CardProps) {
   return (
     <section className="card drink" aria-label={row.name}>
       <p className="head"><strong>{row.name}</strong><span>{formatLiters(row.liters)} l · {formatKcal(row.kcal)}</span></p>

@@ -29,19 +29,22 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 2. Rechenkern `src/domain` — **fertig**, 25 Tests mit Erwartungswerten aus den Originaltests
 3. Daten `src/data` — **fertig**: Dexie-Schema, Seeds, persist, JSON-Backup (`backup.ts` Service, `backupFormat.ts` Lesen/Prüfen/Schreiben,
    `backupMerge.ts` Zusammenführen) mit portierten Originaltests. Mit einer echten Android-Sicherung noch ungetestet
-4. MVP-Bildschirme: **Onboarding/Profil, Gewicht, Backup-Oberfläche, Mahlzeiten und Aktivitäten fertig** (`src/ui`, Navigation über URL-Hash); offen: Dashboard, Tagescheck, Einstellungen
+4. MVP-Bildschirme: **Startseite, Tagescheck, Onboarding/Profil, Gewicht, Backup-Oberfläche, Mahlzeiten und Aktivitäten fertig** (`src/ui`); offen: Einstellungen
+   - Navigation über URL-Hash mit Parametern: `#/mahlzeiten?tag=2026-12-20&reiter=getraenke` (`hrefTo`, `setRouteParam`, `useRoute` in `src/ui/hooks.ts`). Ohne `tag` gilt heute;
+     Tag und Reiter überstehen Neuladen und Unterseiten, ein Tipp auf den Tab führt zurück zu heute
+   - Startseite und Tagescheck: `src/domain/dashboard.ts` (Regeln, Ringanteile), `src/data/days.ts` (`loadDaySummaries`), `src/ui/DashboardScreen.tsx`, `src/ui/DayCheckScreen.tsx`, `src/ui/Ring.tsx`.
+     Tagesringe sind schon dabei; Wochenfächer, Streak und Wochenliste fehlen (Phase 5), „Diese Woche“ ist deshalb noch nicht antippbar
    - Mahlzeiten: `src/domain/intake.ts` (Regeln), `src/data/intake.ts` (Einträge, Gerichte), `src/data/drinks.ts`, `src/ui/MealsScreen.tsx`.
-     Wiederverwendbar für den Tagescheck: `useSelectedDay`, `DayNavigator`, `Snackbar`, `useAction`, `DrinkCard`
    - Aktivitäten: `src/domain/activity.ts`, `src/data/activity.ts`, `src/ui/ActivitiesScreen.tsx`, `src/ui/ActivityTypesScreen.tsx`
    - Einstellungen für Basisfaktor, Zieldefizit, Zielgewicht und Schritte-Sockel fehlen noch; bis dahin gelten die Werte aus dem Onboarding (bzw. Import) und Sockel 3000
-   - Noch nicht dabei: Knopf „Tagescheck“ in der Datumszeile (kommt mit dem Tagescheck); „Mit Zutaten“ und „Aus Katalog suchen“ (brauchen die BLS-Suche,
+   - Noch nicht dabei: „Mit Zutaten“ und „Aus Katalog suchen“ (brauchen die BLS-Suche,
      Phase 6). Zutaten aus importierten Sicherungen bleiben beim Bearbeiten erhalten, sind aber nicht änderbar
-5. Auswertung: Wochenfächer, Tagesringe, Gewichtsdiagramm, Prognose, Streak — offen
+5. Auswertung: Wochenfächer, Wochenliste, Gewichtsdiagramm, Prognose, Streak — offen
 6. Barcode und Foto-KI (größter Brocken; `feature-intake` im Original ~4.200 Zeilen) — offen
 7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
 
 ## Nächster Schritt
-Phase 4 fortsetzen: Tagescheck und Dashboard, danach die fehlenden Einstellungen.
+Phase 4 abschließen: Einstellungen für Basisfaktor, Zieldefizit, Zielgewicht und Schritte-Sockel. Danach Phase 5.
 
 ## Nützliche Stellen im Original
 - Formeln/Regeln: `core-domain/src/main/kotlin/de/apps/kilocoach/domain/` (time, energy, weight, balance, forecast, activity)

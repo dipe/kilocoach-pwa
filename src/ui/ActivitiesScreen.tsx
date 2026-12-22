@@ -18,7 +18,7 @@ import { Dialog } from "./Dialog";
 import { useAction } from "./MealForm";
 import { type Notice, Snackbar } from "./Snackbar";
 import { TextField } from "./TextField";
-import { useSelectedDay } from "./hooks";
+import { hrefTo, useRoute, useSelectedDay } from "./hooks";
 
 type Open =
   | { kind: "pick" }
@@ -29,6 +29,7 @@ type Open =
 /** `manageTypes` zeigt die Typenverwaltung; der Tag bleibt dabei erhalten. */
 export function ActivitiesScreen({ profile, manageTypes }: { profile: Profile; manageTypes: boolean }) {
   const day = useSelectedDay();
+  const { params } = useRoute();
   const [open, setOpen] = useState<Open | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const date = day?.date;
@@ -66,12 +67,12 @@ export function ActivitiesScreen({ profile, manageTypes }: { profile: Profile; m
 
   return (
     <>
-      <DayNavigator {...day} />
+      <DayNavigator {...day} checkLink />
       <button className="primary full" onClick={() => setOpen({ kind: "pick" })}>Aktivität hinzufügen</button>
       {walking && (
         <button className="outlined full gap" onClick={() => setOpen({ kind: "steps", entry: entries.find(isManualSteps) })}>Schritte eintragen</button>
       )}
-      <a className="button outlined full gap" href="#/aktivitaeten/typen">Typen verwalten</a>
+      <a className="button outlined full gap" href={hrefTo("aktivitaeten/typen", params)}>Typen verwalten</a>
       {sumKcal !== null && <h2 className="sum">Summe: {formatKcal(sumKcal)}</h2>}
       {error}
       {rows.length === 0 ? <p>Noch keine Aktivität erfasst</p> : (
@@ -98,7 +99,7 @@ export function ActivitiesScreen({ profile, manageTypes }: { profile: Profile; m
         </Dialog>
       )}
       {open?.kind === "entry" && open.type?.met !== null && (
-        <NumberDialog title={open.entry ? `${open.type?.name ?? UNKNOWN} bearbeiten` : open.type?.name ?? UNKNOWN}
+        <NumberDialog title={open.entry ? `${open.type?.name ?? UNKNOWN_TYPE} bearbeiten` : open.type?.name ?? UNKNOWN_TYPE}
           label="Dauer (Minuten)" initial={String(open.minutes)} isEdit={open.entry !== null}
           check={(text) => {
             const minutes = parseDuration(text);
@@ -139,7 +140,7 @@ export function ActivitiesScreen({ profile, manageTypes }: { profile: Profile; m
   );
 }
 
-const UNKNOWN = "Unbekannter Typ";
+export const UNKNOWN_TYPE = "Unbekannter Typ";
 
 function errorText(error: IntakeError, min: number, max: number): string {
   if (error === "REQUIRED") return "Bitte einen Wert eingeben";
@@ -148,7 +149,7 @@ function errorText(error: IntakeError, min: number, max: number): string {
 
 function Row({ row: { entry, type, kcal, possiblyDouble }, onEdit }: { row: ActivityRow; onEdit: () => void }) {
   const synced = isSyncedSteps(entry);
-  const name = `${type?.name ?? UNKNOWN}${synced || isManualSteps(entry) ? " (Schritte)" : ""}`;
+  const name = `${type?.name ?? UNKNOWN_TYPE}${synced || isManualSteps(entry) ? " (Schritte)" : ""}`;
   const details = [
     entry.steps != null && `${formatWhole(entry.steps)} ${entry.steps === 1 ? "Schritt" : "Schritte"}`,
     !(synced && entry.steps != null) && `${entry.durationMin} min`,

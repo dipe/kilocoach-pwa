@@ -15,15 +15,17 @@ import { DrinksTab, useDrinkHistory } from "./DrinksTab";
 import { DrinkTypesScreen } from "./DrinkTypesScreen";
 import { MealFields, useAction, useMealForm } from "./MealForm";
 import { type Notice, Snackbar } from "./Snackbar";
-import { useSelectedDay } from "./hooks";
+import { setRouteParam, useRoute, useSelectedDay } from "./hooks";
 import { Icon, OriginIcon } from "./icons";
 
-const MODES = ["Manuell", "Liste", "Getränke"] as const;
+/** Reiter mit ihrem Wert in der Adresse. */
+const MODES = [{ key: null, label: "Manuell" }, { key: "liste", label: "Liste" }, { key: "getraenke", label: "Getränke" }];
 
 /** `manageDrinks` zeigt die Getränkeverwaltung; Tag und Reiter bleiben dabei erhalten. */
 export function MealsScreen({ manageDrinks }: { manageDrinks: boolean }) {
   const day = useSelectedDay();
-  const [mode, setMode] = useState<(typeof MODES)[number]>("Manuell");
+  const tab = useRoute().params.get("reiter");
+  const mode = MODES.find((m) => m.key === tab) ?? MODES[0]!;
   const [notice, setNotice] = useState<Notice | null>(null);
   const drinks = useDrinkHistory();
 
@@ -41,15 +43,15 @@ export function MealsScreen({ manageDrinks }: { manageDrinks: boolean }) {
 
   return (
     <>
-      <DayNavigator {...day} />
+      <DayNavigator {...day} checkLink />
       <div className="segments" role="group" aria-label="Art der Erfassung">
-        {MODES.map((m) => <button key={m} aria-pressed={m === mode} onClick={() => setMode(m)}>{m}</button>)}
+        {MODES.map((m) => <button key={m.label} aria-pressed={m === mode} onClick={() => setRouteParam("reiter", m.key)}>{m.label}</button>)}
       </div>
-      {mode === "Manuell" && (
+      {mode.key === null && (
         <ManualTab date={date} entries={entries} dishOrigins={new Map(data.dishes.map((d) => [d.id, d.origin]))} onNotice={setNotice} />
       )}
-      {mode === "Liste" && <DishList dishes={data.dishes} date={date} onNotice={setNotice} />}
-      {mode === "Getränke" && <DrinksTab date={date} entries={entries} types={data.drinkTypes} history={drinks} />}
+      {mode.key === "liste" && <DishList dishes={data.dishes} date={date} onNotice={setNotice} />}
+      {mode.key === "getraenke" && <DrinksTab date={date} entries={entries} types={data.drinkTypes} history={drinks} />}
       <Snackbar notice={notice} onClose={() => setNotice(null)} />
     </>
   );

@@ -1,7 +1,7 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { useEffect, useState } from "react";
 import { loadSettings } from "../data/db";
-import { type LogicalDate, deviceZone, logicalDayOf, nextBoundary } from "../domain/time";
+import { type LogicalDate, deviceZone, logicalDayOf, nextBoundary, parseDate } from "../domain/time";
 
 const currentDay = () => logicalDayOf(Date.now(), deviceZone());
 
@@ -22,27 +22,58 @@ export function useToday(): LogicalDate {
 
 export interface SelectedDay { date: LogicalDate; min: LogicalDate | null; today: LogicalDate; onChange: (date: LogicalDate) => void }
 
-/** Gewählter Tag für Mahlzeiten und Aktivitäten, begrenzt auf Starttag bis heute; null, solange der Starttag lädt. */
+/** Bildschirm und Parameter aus dem URL-Hash: `#/mahlzeiten?tag=2026-12-20&reiter=liste`. So funktioniert die Zurück-Geste von Android. */
+export interface Route { path: string; params: URLSearchParams }
+
+function parseRoute(hash: string): Route {
+  const [path = "", query] = hash.replace(/^#\/?/, "").split("?");
+  return { path, params: new URLSearchParams(query) };
+}
+
+/** Adresse eines Bildschirms; leere Parameter entfallen. */
+export function hrefTo(path: string, params: Record<string, string | null | undefined> | URLSearchParams = {}): string {
+  const entries = params instanceof URLSearchParams ? [...params] : Object.entries(params).filter((e): e is [string, string] => !!e[1]);
+  return `#/${path}${entries.length > 0 ? `?${new URLSearchParams(entries)}` : ""}`;
+}
+
+/** Ändert einen Parameter des offenen Bildschirms, ohne einen Schritt für die Zurück-Geste anzulegen. */
+export function setRouteParam(name: string, value: string | null) {
+  const { path, params } = parseRoute(location.hash);
+  if (value) params.set(name, value);
+  else params.delete(name);
+  history.replaceState(null, "", hrefTo(path, params));
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+export function useRoute(): Route {
+  const [hash, setHash] = useState(location.hash);
+  useEffect(() => {
+    const update = () => setHash(location.hash);
+    window.addEventListener("hashchange", update);
+    return () => window.removeEventListener("hashchange", update);
+  }, []);
+  return parseRoute(hash);
+}
+
+function dateOrNull(text: string | null): LogicalDate | null {
+  try {
+    return text ? parseDate(text) : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface SelectedDay { date: LogicalDate; min: LogicalDate | null; today: LogicalDate; onChange: (date: LogicalDate) => void }
+
+/** Gewählter Tag aus der Adresse, begrenzt auf Starttag bis heute; null, solange der Starttag lädt. */
 export function useSelectedDay(): SelectedDay | null {
   const today = useToday();
-  // null = heute, wandert mit dem Tageswechsel mit.
-  const [selected, setSelected] = useState<LogicalDate | null>(null);
+  // Ohne oder mit unlesbarem Tag gilt heute; so wandert die Ansicht mit dem Tageswechsel mit.
+  const selected = dateOrNull(useRoute().params.get("tag"));
   const startDate = useLiveQuery(async () => (await loadSettings())?.startDate ?? null);
   if (startDate === undefined) return null;
   const min = startDate && startDate <= today ? startDate : null;
   let date = selected && selected < today ? selected : today;
   if (min && date < min) date = min;
-  return { date, min, today, onChange: (d) => setSelected(d === today ? null : d) };
-}
-
-/** Aktueller Pfad aus dem URL-Hash (`#/mehr/profil` → `mehr/profil`); so funktioniert die Zurück-Geste von Android. */
-export function useRoute(): string {
-  const read = () => location.hash.replace(/^#\/?/, "");
-  const [route, setRoute] = useState(read);
-  useEffect(() => {
-    const update = () => setRoute(read());
-    window.addEventListener("hashchange", update);
-    return () => window.removeEventListener("hashchange", update);
-  }, []);
-  return route;
+  return { date, min, today, onChange: (d) => setRouteParam("tag", d === today ? null : d) };
 }
