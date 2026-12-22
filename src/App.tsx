@@ -9,6 +9,7 @@ import { seedIfEmpty } from "./data/seed";
 import type { Profile } from "./domain/model";
 import { Onboarding } from "./ui/Onboarding";
 import { ProfileScreen } from "./ui/ProfileScreen";
+import { WeightScreen } from "./ui/WeightScreen";
 import { useRoute } from "./ui/hooks";
 
 const TABS = [
@@ -64,9 +65,13 @@ function Home({ profile }: { profile: Profile }) {
         ) : (
           <>
             <h1>{tab.label}</h1>
-            {tab.path === "mehr"
-              ? <nav className="card menu" aria-label="Mehr"><a href="#/mehr/profil">Profil</a></nav>
-              : <p className="muted">Dieser Bildschirm ist noch nicht gebaut.</p>}
+            {tab.path === "mehr" ? (
+              <nav className="card menu" aria-label="Mehr"><a href="#/mehr/profil">Profil</a></nav>
+            ) : tab.path === "gewicht" ? (
+              <WeightScreen />
+            ) : (
+              <p className="muted">Dieser Bildschirm ist noch nicht gebaut.</p>
+            )}
           </>
         )}
       </main>

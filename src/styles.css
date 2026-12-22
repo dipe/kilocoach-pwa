@@ -56,3 +56,20 @@ dialog { width: min(100% - 32px, 480px); padding: 20px; border: 0; border-radius
 dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 dialog h2 { margin: 0 0 16px; font-size: 1.3rem; }
 .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+.full { width: 100%; }
+.big { margin: 0; font-size: 2.2rem; }
+.sub { margin: 4px 0 16px; font-size: 1.05rem; }
+.list { margin: 16px 0; padding: 4px 4px 4px 16px; list-style: none; }
+.list li { display: flex; align-items: center; min-height: 56px; }
+.list li + li { border-top: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); }
+.list .grow { flex: 1; }
+.list .icons { display: flex; justify-content: flex-start; width: 96px; margin-left: 8px; }
+.icon { display: grid; place-items: center; width: 48px; padding: 0; }
+.icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+button.danger { color: var(--error); }
+.snackbar {
+  position: fixed; inset: auto 16px calc(env(safe-area-inset-bottom) + 68px); display: flex; align-items: center; justify-content: space-between;
+  padding: 4px 4px 4px 16px; border-radius: 12px; background: var(--fg); color: var(--bg);
+}
+.snackbar button { color: inherit; text-decoration: underline; }

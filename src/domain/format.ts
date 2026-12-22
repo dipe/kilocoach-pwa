@@ -19,5 +19,14 @@ export function formatKcal(value: number, signed = false): string {
   return `${sign}${digits} kcal`;
 }
 
+const twoDecimals = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+/** kg/Woche mit Vorzeichen, z. B. „−0,40 kg/Woche“; ohne Wert „–“. */
+export function formatWeeklyChange(kg: number | null): string {
+  if (kg === null) return "–";
+  const digits = twoDecimals.format(Math.abs(kg));
+  const sign = digits === "0,00" ? "" : kg < 0 ? "−" : "+";
+  return `${sign}${digits} kg/Woche`;
+}
+
 /** TT.MM.JJJJ */
 export const formatDate = (d: LogicalDate): string => d.split("-").reverse().join(".");

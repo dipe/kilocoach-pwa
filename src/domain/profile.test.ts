@@ -1,6 +1,6 @@
 // Erwartungswerte aus ProfileValidatorTest, ProfileOverviewTest, ProfileFormTest, CompleteOnboardingTest und FormattingTest.
 import { describe, expect, it } from "vitest";
-import { formatDate, formatKcal, formatKg, formatOneDecimal, parseDecimalDe } from "./format";
+import { formatDate, formatKcal, formatKg, formatOneDecimal, formatWeeklyChange, parseDecimalDe } from "./format";
 import type { Profile, WeightMeasurement } from "./model";
 import {
   EMPTY_PROFILE_FORM, type ProfileForm, type ProfileInput, birthYearRange, evaluateProfileDataForm, evaluateProfileForm, initialDeficit,
@@ -18,6 +18,9 @@ describe("Format", () => {
   });
   it("kg, BMI, Datum", () => {
     expect([formatKg(79), formatOneDecimal(24.383), formatOneDecimal(24.69), formatDate(d1)]).toEqual(["79,0 kg", "24,4", "24,7", "01.06.2026"]);
+  });
+  it("Wochenveränderung", () => {
+    expect([-0.4, 0.05, -0.004, 0, null].map(formatWeeklyChange)).toEqual(["−0,40 kg/Woche", "+0,05 kg/Woche", "0,00 kg/Woche", "0,00 kg/Woche", "–"]);
   });
   it("Dezimalzahlen lesen", () => {
     expect(["80,5", "80.5", "80", " 80,5 ", "-3,5", ",5", "5,"].map(parseDecimalDe)).toEqual([80.5, 80.5, 80, 80.5, -3.5, 0.5, 5]);

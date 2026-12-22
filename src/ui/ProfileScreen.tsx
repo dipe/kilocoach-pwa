@@ -1,10 +1,11 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { db, loadSettings } from "../data/db";
 import { updateProfile } from "../data/profile";
 import { formatDate, formatKcal, formatKg, formatOneDecimal } from "../domain/format";
 import type { Profile } from "../domain/model";
 import { type ProfileField, type ProfileForm, evaluateProfileDataForm, profileOverview } from "../domain/profile";
+import { Dialog } from "./Dialog";
 import { ProfileFormFields } from "./ProfileFormFields";
 import { useToday } from "./hooks";
 
@@ -37,7 +38,6 @@ export function ProfileScreen({ profile }: { profile: Profile }) {
 
 function EditDialog({ profile, onClose }: { profile: Profile; onClose: () => void }) {
   const today = useToday();
-  const dialog = useRef<HTMLDialogElement>(null);
   const [form, setForm] = useState<ProfileForm>({
     heightCm: String(profile.heightCm), birthYear: String(profile.birthYear), sex: profile.sex, weightKg: "",
   });
@@ -45,11 +45,6 @@ function EditDialog({ profile, onClose }: { profile: Profile; onClose: () => voi
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
   const { errors, input } = evaluateProfileDataForm(form, today);
-
-  useEffect(() => {
-    const d = dialog.current;
-    if (d && !d.open) d.showModal();
-  }, []);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -66,8 +61,7 @@ function EditDialog({ profile, onClose }: { profile: Profile; onClose: () => voi
   };
 
   return (
-    <dialog ref={dialog} aria-labelledby="edit-title" onClose={onClose}>
-      <h2 id="edit-title">Profil bearbeiten</h2>
+    <Dialog title="Profil bearbeiten" onClose={onClose}>
       <form onSubmit={(e) => void submit(e)}>
         <ProfileFormFields form={form} errors={errors} touched={touched} today={today} disabled={saving} showWeight={false}
           onChange={(field, next) => { setForm(next); setTouched(new Set(touched).add(field)); setFailed(false); }} />
@@ -77,6 +71,6 @@ function EditDialog({ profile, onClose }: { profile: Profile; onClose: () => voi
           <button className="primary" type="submit" disabled={!input || saving}>Speichern</button>
         </div>
       </form>
-    </dialog>
+    </Dialog>
   );
 }

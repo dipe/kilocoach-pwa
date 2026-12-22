@@ -1,11 +1,11 @@
 // Eingabefelder für Onboarding und „Profil bearbeiten“. Fehler erscheinen erst an berührten Feldern.
 
-import { useId } from "react";
 import {
   type ProfileError, type ProfileErrors, type ProfileField, type ProfileForm, ProfileLimits as L, birthYearRange,
 } from "../domain/profile";
 import { type LogicalDate, yearOf } from "../domain/time";
 import { WEIGHT_MAX_KG, WEIGHT_MIN_KG } from "../domain/weight";
+import { NumberField } from "./NumberField";
 
 function errorText(field: ProfileField, error: ProfileError, today: LogicalDate): string {
   if (error === "REQUIRED") return "Pflichtfeld";
@@ -51,19 +51,5 @@ export function ProfileFormFields({ form, errors, touched, today, disabled, show
       </fieldset>
       {showWeight && number("weightKg", "Gewicht (kg)")}
     </>
-  );
-}
-
-interface NumberFieldProps { label: string; value: string; decimal: boolean; disabled: boolean; error: string | undefined; onChange: (text: string) => void }
-
-function NumberField({ label, value, decimal, disabled, error, onChange }: NumberFieldProps) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <input id={id} type="text" inputMode={decimal ? "decimal" : "numeric"} autoComplete="off" value={value} disabled={disabled}
-        aria-invalid={error !== undefined} aria-describedby={error ? `${id}-error` : undefined} onChange={(e) => onChange(e.target.value)} />
-      {error && <p id={`${id}-error`} className="error">{error}</p>}
-    </div>
   );
 }

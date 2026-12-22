@@ -57,3 +57,39 @@ it("Onboarding, Profil ansehen und bearbeiten", async () => {
   expect(await screen.findByText("170 cm")).toBeTruthy();
   await waitFor(() => expect(screen.queryByText("Profil bearbeiten")).toBeNull());
 });
+
+it("Gewicht erfassen, bearbeiten, löschen und wiederherstellen", async () => {
+  await onboard();
+  fireEvent.click(screen.getByRole("link", { name: "Gewicht" }));
+  await screen.findByText("Trend 80,5 kg");
+  // Die Startmessung ist nicht löschbar.
+  expect(screen.queryByRole("button", { name: /löschen/ })).toBeNull();
+
+  const start = (await db.weights.toArray())[0]!;
+  const settings = (await db.kv.get("app"))!.value as { startDate: string };
+  // Starttag in die Vergangenheit legen, damit heute eine zweite Messung möglich ist.
+  await db.weights.put({ ...start, logicalDate: "2026-01-01" as never, timestamp: "2026-01-01T11:00:00.000Z" });
+  await db.kv.put({ key: "app", value: { ...settings, startDate: "2026-01-01" } });
+  await screen.findByText("01.01.2026");
+
+  fireEvent.click(button("Gewicht erfassen"));
+  type("Gewicht (kg)", "29,9");
+  fireEvent.click(button("Speichern"));
+  expect(await screen.findByText("Das Gewicht muss zwischen 30 und 300 kg liegen.")).toBeTruthy();
+  type("Gewicht (kg)", "79,64");
+  fireEvent.click(button("Speichern"));
+  expect(await screen.findByText("79,6 kg")).toBeTruthy();
+
+  fireEvent.click(screen.getAllByRole("button", { name: /bearbeiten/ })[0]!);
+  expect(screen.queryByLabelText("Datum")).toBeNull();
+  type("Gewicht (kg)", "78,2");
+  fireEvent.click(button("Speichern"));
+  expect(await screen.findByText("78,2 kg")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: /löschen/ }));
+  fireEvent.click(button("Löschen"));
+  await screen.findByText("Messung gelöscht");
+  await waitFor(() => expect(screen.queryByText("78,2 kg")).toBeNull());
+  fireEvent.click(button("Rückgängig"));
+  expect(await screen.findByText("78,2 kg")).toBeTruthy();
+});
