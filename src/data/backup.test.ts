@@ -8,7 +8,7 @@ import {
   type Profile, type SettingsPeriod, type WeightMeasurement, DEFAULT_SETTINGS,
 } from "../domain/model";
 import { parseDate } from "../domain/time";
-import { BackupImportError, type ImportMode, exportJson, importBackup, previewBackup } from "./backup";
+import { BackupImportError, type ImportMode, backupDueDays, exportJson, importBackup, previewBackup } from "./backup";
 import { type BackupMigrator, migrate } from "./backupFormat";
 import { KilocoachDb, loadSettings, saveSettings } from "./db";
 
@@ -418,6 +418,14 @@ describe("Sicherheits-Backup", () => {
     for (const text of [json, (await local.safetyBackups.get(r.safetyBackupName))!.json]) expect(text).not.toMatch(/SECRET123|openrouter/);
     expect((await local.kv.get("openrouterKey"))!.value).toBe("sk-or-SECRET123");
   });
+});
+
+it("Sicherung ist 14 Tage nach dem letzten Export fällig, sonst nach dem Anlegen des Profils", () => {
+  const created = day("06-01");
+  expect(backupDueDays(null, day("06-14"), created)).toBeNull();
+  expect(backupDueDays(null, day("06-15"), created)).toBe(14);
+  expect(backupDueDays(day("06-10"), day("06-20"), created)).toBeNull();
+  expect(backupDueDays(day("06-10"), day("06-30"), created)).toBe(20);
 });
 
 describe("Migrationskette", () => {

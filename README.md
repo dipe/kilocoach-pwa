@@ -23,8 +23,8 @@ Für andere Hosts `BASE=/<pfad>/ npm run build` und `dist/` per HTTPS ausliefern
 |---|---|---|
 | 1 | Machbarkeit auf dem Gerät | Checkliste unten |
 | 2 | Rechenkern (`src/domain`) | ✔ Tag/Woche, Energie, Trend, Bilanz, Prognose, mit portierten Originaltests |
-| 3 | Daten (`src/data`) | ✔ Dexie-Schema, Seeds, dauerhafter Speicher, JSON-Backup (noch ohne Oberfläche) |
-| 4 | MVP-Bildschirme | Onboarding, Profil und Gewicht fertig, Rest offen |
+| 3 | Daten (`src/data`) | ✔ Dexie-Schema, Seeds, dauerhafter Speicher, JSON-Backup |
+| 4 | MVP-Bildschirme | Onboarding, Profil, Gewicht und Backup fertig, Rest offen |
 | 5 | Auswertung (Fächer, Ringe, Diagramm, Streak) | offen |
 | 6 | Barcode (`BarcodeDetector`) und Foto-KI | offen |
 | 7 | CSV, Feinschliff | offen |

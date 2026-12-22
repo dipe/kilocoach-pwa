@@ -1,0 +1,200 @@
+// Einstellungen, bisher nur der Abschnitt „Daten“: Export, Import mit Vorschau und Sicherheits-Backups.
+// Portiert aus feature-profile/settings (DataSection, DataViewModel, ImportPreviewDialog). Import nie ohne Vorschau.
+
+import { useLiveQuery } from "dexie-react-hooks";
+import { type ReactNode, useRef, useState } from "react";
+import {
+  type BackupDataType, type BackupError, type BackupWarning, type ImportMode, type ImportPreview, type ImportResult, BackupImportError,
+  exportJson, importBackup, lastExportAt, markExported, previewBackup,
+} from "../data/backup";
+import { db } from "../data/db";
+import { formatDate } from "../domain/format";
+import { deviceZone, logicalDayOf } from "../domain/time";
+import { Dialog } from "./Dialog";
+
+type DialogState =
+  | { kind: "preview"; text: string; preview: ImportPreview }
+  | { kind: "result"; result: ImportResult }
+  | { kind: "invalid"; errors: BackupError[] }
+  | { kind: "message"; text: string };
+
+export function SettingsScreen() {
+  const fileInput = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [dialog, setDialog] = useState<DialogState | null>(null);
+  const last = useLiveQuery(async () => (await lastExportAt()) ?? null);
+  const safetyBackups = useLiveQuery(() => db.safetyBackups.orderBy("name").reverse().toArray());
+
+  const run = async (action: () => Promise<DialogState>, failure: string) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      setDialog(await action());
+    } catch (e) {
+      setDialog(e instanceof BackupImportError ? { kind: "invalid", errors: e.errors } : { kind: "message", text: failure });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const onExport = () => run(async () => {
+    const now = Date.now();
+    download(`kilocoach-backup-${logicalDayOf(now, deviceZone())}.json`, await exportJson(db, now));
+    await markExported(now);
+    return { kind: "message", text: "Die Sicherung wurde erstellt. Du findest sie in deinen Downloads." };
+  }, "Der Export ist fehlgeschlagen. Bitte noch einmal versuchen.");
+
+  const onFile = (file: File) => run(async () => {
+    const text = await file.text();
+    const preview = previewBackup(text);
+    return preview.errors.length > 0 ? { kind: "invalid", errors: preview.errors } : { kind: "preview", text, preview };
+  }, "Die Datei konnte nicht gelesen werden.");
+
+  const onImport = (text: string, mode: ImportMode) => run(
+    async () => ({ kind: "result", result: await importBackup(text, mode) }),
+    "Der Import ist fehlgeschlagen. Bitte noch einmal versuchen.",
+  );
+
+  const close = () => setDialog(null);
+  return (
+    <>
+      <section className="card stack">
+        <h2>Daten</h2>
+        <p className="muted">
+          Deine Daten liegen nur in diesem Browser. Eine Sicherung schützt vor Verlust und lässt sich auch in die Android-App importieren.
+        </p>
+        <p>{last === undefined ? "\u00a0" : last === null ? "Noch keine Sicherung exportiert." : `Letzte Sicherung: ${formatDate(logicalDayOf(last, deviceZone()))}`}</p>
+        <button className="primary" disabled={busy} onClick={() => void onExport()}>Daten exportieren (JSON)</button>
+        <button className="outlined" disabled={busy} onClick={() => fileInput.current?.click()}>Daten importieren</button>
+        <input ref={fileInput} type="file" hidden aria-label="Sicherungsdatei" accept=".json,application/json,text/*,application/octet-stream"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) void onFile(file);
+            // Dieselbe Datei muss sich noch einmal wählen lassen.
+            e.target.value = "";
+          }} />
+      </section>
+      {safetyBackups && safetyBackups.length > 0 && (
+        <section className="card stack">
+          <h2>Sicherheits-Backups</h2>
+          <p className="muted">Stand vor den letzten Importen. Zum Wiederherstellen herunterladen und mit „Ersetzen“ importieren.</p>
+          {safetyBackups.map((b) => (
+            <button key={b.name} className="outlined" onClick={() => download(b.name, b.json)}>{safetyBackupLabel(b.name)} herunterladen</button>
+          ))}
+        </section>
+      )}
+      {dialog?.kind === "preview" && (
+        <PreviewDialog preview={dialog.preview} busy={busy} onConfirm={(mode) => void onImport(dialog.text, mode)} onClose={close} />
+      )}
+      {dialog?.kind === "result" && (
+        <InfoDialog title="Import abgeschlossen" onClose={close}>
+          <ul className="plain">
+            {TYPES.map(([type, label]) => {
+              const r = dialog.result.perType[type];
+              return <li key={type}>{label}: {r.added} hinzugefügt, {r.updated} aktualisiert, {r.unchanged} unverändert</li>;
+            })}
+          </ul>
+          <Warnings warnings={dialog.result.warnings} />
+          <p className="muted">Der vorherige Stand wurde als Sicherheits-Backup in der App abgelegt.</p>
+        </InfoDialog>
+      )}
+      {dialog?.kind === "invalid" && (
+        <InfoDialog title="Datei nicht importierbar" onClose={close}>
+          <p>Die Datei kann nicht importiert werden. Es wurde nichts verändert.</p>
+          <ul>{[...new Set(dialog.errors.map((e) => e.code))].map((code) => <li key={code}>{ERROR_TEXT[code]}</li>)}</ul>
+        </InfoDialog>
+      )}
+      {dialog?.kind === "message" && <InfoDialog title="Daten" onClose={close}><p>{dialog.text}</p></InfoDialog>}
+    </>
+  );
+}
+
+function PreviewDialog({ preview: p, busy, onConfirm, onClose }: { preview: ImportPreview; busy: boolean; onConfirm: (mode: ImportMode) => void; onClose: () => void }) {
+  const [mode, setMode] = useState<ImportMode>("MERGE");
+  const option = (value: ImportMode, label: string) => (
+    <label className="chip">
+      <input type="radio" name="mode" checked={mode === value} disabled={busy} onChange={() => setMode(value)} />
+      {label}
+    </label>
+  );
+  return (
+    <Dialog title="Import-Vorschau" onClose={onClose}>
+      <p>Dateiversion: {p.schemaVersion}</p>
+      {p.dateFrom && p.dateTo && <p>Zeitraum: {formatDate(p.dateFrom)} bis {formatDate(p.dateTo)}</p>}
+      <ul className="plain">{TYPES.map(([type, label]) => <li key={type}>{label}: {p.counts[type]}</li>)}</ul>
+      <Warnings warnings={p.warnings} />
+      <div className="chips">
+        {option("MERGE", "Zusammenführen")}
+        {option("REPLACE", "Ersetzen")}
+      </div>
+      {mode === "MERGE" ? <p>Vorhandene Daten bleiben, neuere Einträge aus der Datei gewinnen.</p> : (
+        <p className="error">
+          Achtung: Alle vorhandenen Daten in der App werden gelöscht und durch den Inhalt der Datei ersetzt. Vorher wird ein Sicherheits-Backup angelegt.
+        </p>
+      )}
+      <div className="actions">
+        <button onClick={onClose} disabled={busy}>Abbrechen</button>
+        <button className="primary" disabled={busy} onClick={() => onConfirm(mode)}>Importieren</button>
+      </div>
+    </Dialog>
+  );
+}
+
+function InfoDialog({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  return (
+    <Dialog title={title} onClose={onClose}>
+      {children}
+      <div className="actions"><button onClick={onClose}>OK</button></div>
+    </Dialog>
+  );
+}
+
+function Warnings({ warnings }: { warnings: BackupWarning[] }) {
+  return [...new Set(warnings.map((w) => w.code))].map((code) => (
+    <p key={code} className="error">Hinweis ({warnings.filter((w) => w.code === code).length}×): {WARNING_TEXT[code]}</p>
+  ));
+}
+
+function download(name: string, json: string) {
+  const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  // Erst später freigeben, damit der Download sicher begonnen hat.
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** Aus dem UTC-Namen „kilocoach-backup-20250601-223015123.json“ wird Datum und Uhrzeit des Geräts. */
+function safetyBackupLabel(name: string): string {
+  const m = /(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)(\d\d)\d{3}\.json$/.exec(name);
+  if (!m) return name;
+  const date = new Date(`${m[1]}-${m[2]}-${m[3]}T${m[4]}:${m[5]}:${m[6]}Z`);
+  return date.toLocaleString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
+const TYPES: readonly (readonly [BackupDataType, string])[] = [
+  ["profile", "Profil"], ["weights", "Gewichte"], ["intake", "Mahlzeiten und Getränke"], ["dishes", "Gerichte"], ["drinkTypes", "Getränketypen"],
+  ["activityTypes", "Aktivitätstypen"], ["activities", "Aktivitäten"], ["dayRecords", "Tagesabschlüsse"], ["settings", "Einstellungen"],
+  ["settingsPeriods", "Einstellungsperioden"],
+];
+
+const ERROR_TEXT: Record<BackupError["code"], string> = {
+  NOT_JSON: "Das ist keine Kilocoach-Sicherung (kein gültiges JSON).",
+  MISSING_SCHEMA_VERSION: "Die Datei enthält keine Versionsangabe.",
+  NEWER_VERSION: "Die Datei stammt aus einer neueren Version der App. Bitte die App aktualisieren.",
+  UNKNOWN_VERSION: "Die Version der Datei wird nicht unterstützt.",
+  MISSING_FIELD: "In der Datei fehlen Pflichtangaben.",
+  DUPLICATE_ID: "Die Datei enthält doppelte Einträge.",
+  NEGATIVE_KCAL: "Die Datei enthält negative Kalorienwerte.",
+  NON_POSITIVE_KG: "Die Datei enthält ungültige Gewichte.",
+  UNKNOWN_ENUM_VALUE: "Die Datei enthält unbekannte Werte.",
+  INVALID_VALUE: "Die Datei enthält ungültige Werte.",
+  MIGRATION_FAILED: "Die Datei konnte nicht auf die aktuelle Version umgestellt werden.",
+};
+
+const WARNING_TEXT: Record<BackupWarning["code"], string> = {
+  ORPHAN_DISH_ID: "Verweis auf ein fehlendes Gericht wird entfernt",
+  ORPHAN_DRINK_TYPE_ID: "Verweis auf einen fehlenden Getränketyp wird entfernt",
+  ORPHAN_ACTIVITY_TYPE_ID: "Aktivität mit fehlendem Typ zählt 0 kcal",
+};

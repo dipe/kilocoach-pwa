@@ -15,6 +15,9 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 - Kein Health Connect im Web: Schritte manuell. Abend-Erinnerung (22 Uhr) ist ohne Server nicht zuverlässig möglich; offen.
 - Sicherheits-Backups vor einem Import liegen in IndexedDB (Tabelle `safetyBackups`, die neuesten 5), im selben Speicher wie die Daten:
   Sie helfen gegen einen falschen Import, nicht gegen gelöschte Browserdaten.
+- Backup-Erinnerung auf „Start“ nach 14 Tagen ohne Export und Download der Sicherheits-Backups: Ergänzungen gegenüber dem Original.
+- Hosting: GitHub Pages, erreichbar unter `dipe.de/kilocoach-pwa/`, weil die Benutzerseite des Kontos diese Domain nutzt. Die App teilt sich
+  damit den Browser-Speicher (Origin) mit der Homepage; vor dem Speichern eines API-Keys (Phase 6) noch einmal abwägen.
 - API-Key in `kv` nie unter dem Schlüssel `app` ablegen; nur dieser Eintrag wird gesichert.
 - Größtes Risiko Datenverlust: `navigator.storage.persist()` (eingebaut) und Backup-Erinnerung gehören ins MVP.
 - Bei Widersprüchen gilt der Code des Originals, nicht `docs/PROJECT.md` (stellenweise überholt, z. B. Radfahren, Health Connect).
@@ -23,15 +26,14 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 1. Machbarkeit auf dem Handy (Checkliste in README.md) — offen, CORS der drei APIs ungeprüft
 2. Rechenkern `src/domain` — **fertig**, 25 Tests mit Erwartungswerten aus den Originaltests
 3. Daten `src/data` — **fertig**: Dexie-Schema, Seeds, persist, JSON-Backup (`backup.ts` Service, `backupFormat.ts` Lesen/Prüfen/Schreiben,
-   `backupMerge.ts` Zusammenführen) mit portierten Originaltests. Mit einer echten Android-Sicherung noch ungetestet; Oberfläche fehlt (Phase 4)
-4. MVP-Bildschirme: **Onboarding/Profil und Gewicht fertig** (`src/ui`, Navigation über URL-Hash); offen: Backup-Oberfläche, Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten, Dashboard, Tagescheck
+   `backupMerge.ts` Zusammenführen) mit portierten Originaltests. Mit einer echten Android-Sicherung noch ungetestet
+4. MVP-Bildschirme: **Onboarding/Profil, Gewicht und Backup-Oberfläche fertig** (`src/ui`, Navigation über URL-Hash); offen: Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten, Dashboard, Tagescheck
 5. Auswertung: Wochenfächer, Tagesringe, Gewichtsdiagramm, Prognose, Streak — offen
 6. Barcode und Foto-KI (größter Brocken; `feature-intake` im Original ~4.200 Zeilen) — offen
 7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
 
 ## Nächster Schritt
-Phase 4 fortsetzen: Mahlzeiten, Aktivitäten, Dashboard. Zum Tab „Mehr“ gehört die Oberfläche für das Backup
-(`exportJson`, `previewBackup`, `importBackup`; Fehler-/Warncodes brauchen deutsche Texte).
+Phase 4 fortsetzen: Mahlzeiten, Aktivitäten, Dashboard.
 
 ## Nützliche Stellen im Original
 - Formeln/Regeln: `core-domain/src/main/kotlin/de/apps/kilocoach/domain/` (time, energy, weight, balance, forecast, activity)

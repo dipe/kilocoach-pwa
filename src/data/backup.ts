@@ -2,7 +2,7 @@
 // Vor jedem Import entsteht ein Sicherheits-Backup in der Tabelle safetyBackups, die neuesten fünf bleiben (D-11).
 
 import { type AppSettings, type Iso, DEFAULT_SETTINGS } from "../domain/model";
-import type { LogicalDate } from "../domain/time";
+import { type LogicalDate, daysBetween } from "../domain/time";
 import {
   type BackupError, type BackupMigrator, type BackupSnapshot, type BackupWarning, canonical, encodeBackup, validateBackup,
 } from "./backupFormat";
@@ -91,6 +91,25 @@ export async function importBackup(text: string, mode: ImportMode, options: Impo
     await write(database, outcome.write);
     return { perType: outcome.perType, warnings: outcome.warnings, safetyBackupName };
   });
+}
+
+// ---- Erinnerung an die Sicherung ----
+
+const LAST_EXPORT_KEY = "lastExportAt";
+export const BACKUP_DUE_AFTER_DAYS = 14;
+
+/** Zeitpunkt des letzten Exports in ms; gehört zum Gerät und steht deshalb nicht in der Sicherung. */
+export const lastExportAt = async (database: KilocoachDb = db): Promise<number | undefined> =>
+  (await database.kv.get(LAST_EXPORT_KEY))?.value as number | undefined;
+
+export async function markExported(now: number, database: KilocoachDb = db): Promise<void> {
+  await database.kv.put({ key: LAST_EXPORT_KEY, value: now });
+}
+
+/** Tage seit dem letzten Export (ersatzweise seit dem Anlegen des Profils), wenn eine Sicherung fällig ist, sonst null. */
+export function backupDueDays(last: LogicalDate | null, today: LogicalDate, profileCreated: LogicalDate): number | null {
+  const days = daysBetween(last ?? profileCreated, today);
+  return days >= BACKUP_DUE_AFTER_DAYS ? days : null;
 }
 
 /** Liest alle Daten; aus kv nur die Einstellungen, damit der API-Key nie in eine Sicherung gerät (D-14). */

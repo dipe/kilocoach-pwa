@@ -4,6 +4,7 @@ import "fake-indexeddb/auto";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
+import { exportJson } from "./data/backup";
 import { db } from "./data/db";
 
 vi.mock("virtual:pwa-register/react", () => ({
@@ -92,4 +93,28 @@ it("Gewicht erfassen, bearbeiten, löschen und wiederherstellen", async () => {
   await waitFor(() => expect(screen.queryByText("78,2 kg")).toBeNull());
   fireEvent.click(button("Rückgängig"));
   expect(await screen.findByText("78,2 kg")).toBeTruthy();
+});
+
+it("Import: ungültige Datei wird abgelehnt, gültige erst nach der Vorschau übernommen", async () => {
+  await onboard();
+  const json = await exportJson();
+  location.hash = "#/mehr/einstellungen";
+  await screen.findByText("Noch keine Sicherung exportiert.");
+  const choose = (text: string) =>
+    fireEvent.change(screen.getByLabelText("Sicherungsdatei"), { target: { files: [new File([text], "sicherung.json")] } });
+
+  choose("kein json");
+  expect(await screen.findByText("Das ist keine Kilocoach-Sicherung (kein gültiges JSON).")).toBeTruthy();
+  fireEvent.click(button("OK"));
+
+  await db.weights.clear();
+  choose(json);
+  expect(await screen.findByText("Gewichte: 1")).toBeTruthy();
+  expect(await db.weights.count()).toBe(0);
+  fireEvent.click(screen.getByLabelText("Ersetzen"));
+  expect(screen.getByText(/Alle vorhandenen Daten in der App werden gelöscht/)).toBeTruthy();
+  fireEvent.click(button("Importieren"));
+  expect(await screen.findByText("Gewichte: 1 hinzugefügt, 0 aktualisiert, 0 unverändert")).toBeTruthy();
+  expect(await db.weights.count()).toBe(1);
+  expect(await screen.findByRole("button", { name: /herunterladen/ })).toBeTruthy();
 });
