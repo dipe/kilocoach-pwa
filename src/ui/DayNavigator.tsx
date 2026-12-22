@@ -1,11 +1,10 @@
 import { useRef } from "react";
 import { formatDate } from "../domain/format";
 import { type LogicalDate, minusDays, plusDays } from "../domain/time";
-
-interface Props { date: LogicalDate; min: LogicalDate | null; today: LogicalDate; onChange: (date: LogicalDate) => void }
+import type { SelectedDay } from "./hooks";
 
 /** Datumszeile ‹ Heute, 22.12.2026 ›; ein Tipp auf das Datum öffnet den Kalender des Browsers. Grenzen: Starttag bis heute. */
-export function DayNavigator({ date, min, today, onChange }: Props) {
+export function DayNavigator({ date, min, today, onChange }: SelectedDay) {
   const picker = useRef<HTMLInputElement>(null);
   return (
     <div className="day">

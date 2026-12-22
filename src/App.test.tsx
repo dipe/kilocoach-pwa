@@ -198,3 +198,42 @@ it("Getränke: hinzufügen, tippen, rückgängig, verwalten ohne den Reiter zu v
   await waitFor(() => expect(screen.queryByRole("region", { name: "Cola" })).toBeNull());
   expect(await db.intake.count()).toBe(0);
 });
+
+it("Aktivität und Schritte eintragen, Typ bearbeiten, Löschschutz", async () => {
+  await onboard();
+  fireEvent.click(screen.getByRole("link", { name: "Aktivitäten" }));
+  await screen.findByText("Noch keine Aktivität erfasst");
+  fireEvent.click(button("Aktivität hinzufügen"));
+  fireEvent.click(button("Gehen"));
+  expect((await screen.findByLabelText<HTMLInputElement>("Dauer (Minuten)")).value).toBe("30");
+  type("Dauer (Minuten)", "0");
+  fireEvent.click(button("Hinzufügen"));
+  expect(await screen.findByText("Zwischen 1 und 600")).toBeTruthy();
+  type("Dauer (Minuten)", "60");
+  // (3,8 − 1) × 1735 / 24 = 202,4
+  expect(screen.getByText("≈ 202 kcal")).toBeTruthy();
+  fireEvent.click(button("Hinzufügen"));
+  expect(await screen.findByText("Summe: 202 kcal")).toBeTruthy();
+
+  fireEvent.click(button("Schritte eintragen"));
+  type("Schritte", "3.000");
+  fireEvent.click(button("Hinzufügen"));
+  expect(screen.getByText("Bis 3.000 Schritte gibt es nichts einzutragen")).toBeTruthy();
+  type("Schritte", "8.234");
+  fireEvent.click(button("Hinzufügen"));
+  expect(await screen.findByText("8.234 Schritte · 52 min · Manuell")).toBeTruthy();
+  expect(screen.getByText("möglicherweise doppelt")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: /^Gehen60 min|^Gehen\s*60 min/ }));
+  fireEvent.click(button("Löschen"));
+  expect(await screen.findByText("Eintrag gelöscht")).toBeTruthy();
+  await waitFor(() => expect(screen.queryByText("möglicherweise doppelt")).toBeNull());
+
+  location.hash = "#/aktivitaeten/typen";
+  await screen.findByRole("heading", { name: "Aktivitätstypen" });
+  fireEvent.click(await screen.findByRole("button", { name: /^Gehen/ }));
+  fireEvent.click(button("Löschen"));
+  expect(await screen.findByText(/wird noch von Einträgen verwendet/)).toBeTruthy();
+  type("MET", "24");
+  fireEvent.click(button("Speichern"));
+  expect(await screen.findByText("Zwischen 1 und 23")).toBeTruthy();
+});

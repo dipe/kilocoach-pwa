@@ -19,14 +19,14 @@ export type Validated<I, E> = { input: I; errors: null } | { input: null; errors
 interface Named { id: string; name: string }
 const lower = (s: string) => s.trim().toLowerCase();
 
-function nameError(name: string, existing: readonly Named[] = [], ownId?: string): IntakeError | undefined {
+export function nameError(name: string, existing: readonly Named[] = [], ownId?: string): IntakeError | undefined {
   const trimmed = name.trim();
   if (trimmed === "") return "REQUIRED";
   if (trimmed.length > MAX_NAME_LENGTH) return "TOO_LONG";
   return existing.some((e) => e.id !== ownId && lower(e.name) === lower(trimmed)) ? "DUPLICATE" : undefined;
 }
 
-function wholeNumber(text: string, pattern: RegExp, min: number, max: number): number | IntakeError {
+export function wholeNumber(text: string, pattern: RegExp, min: number, max: number): number | IntakeError {
   const t = text.trim();
   if (t === "") return "REQUIRED";
   if (!pattern.test(t)) return "INVALID";

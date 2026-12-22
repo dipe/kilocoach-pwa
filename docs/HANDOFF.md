@@ -12,7 +12,9 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 - Barcode: nativer `BarcodeDetector` (Chrome Android), kein ZXing. Danach Open Food Facts.
 - Foto-KI: OpenRouter bzw. Gemini direkt aus dem Browser mit eigenem API-Key; Bild vorher auf 1024 px verkleinern.
   Gemini Nano entfällt. Key liegt im Browser-Speicher; strenge CSP in `index.html`, keine Fremdskripte.
-- Kein Health Connect im Web: Schritte manuell. Abend-Erinnerung (22 Uhr) ist ohne Server nicht zuverlässig möglich; offen.
+- Kein Health Connect im Web: „Schritte eintragen“ legt je Tag einen Eintrag „Gehen“ mit `steps` und Quelle `MANUAL` an (Minuten über dem Sockel wie im Original).
+  So behandelt ihn die Android-App nach einem Import als eigenen Eintrag und zählt ihre Schritte nicht zusätzlich. Importierte Health-Connect-Einträge bleiben nur schaltbar.
+  Abend-Erinnerung (22 Uhr) ist ohne Server nicht zuverlässig möglich; offen.
 - Sicherheits-Backups vor einem Import liegen in IndexedDB (Tabelle `safetyBackups`, die neuesten 5), im selben Speicher wie die Daten:
   Sie helfen gegen einen falschen Import, nicht gegen gelöschte Browserdaten.
 - Backup-Erinnerung auf „Start“ nach 14 Tagen ohne Export und Download der Sicherheits-Backups: Ergänzungen gegenüber dem Original.
@@ -27,9 +29,11 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 2. Rechenkern `src/domain` — **fertig**, 25 Tests mit Erwartungswerten aus den Originaltests
 3. Daten `src/data` — **fertig**: Dexie-Schema, Seeds, persist, JSON-Backup (`backup.ts` Service, `backupFormat.ts` Lesen/Prüfen/Schreiben,
    `backupMerge.ts` Zusammenführen) mit portierten Originaltests. Mit einer echten Android-Sicherung noch ungetestet
-4. MVP-Bildschirme: **Onboarding/Profil, Gewicht, Backup-Oberfläche und Mahlzeiten fertig** (`src/ui`, Navigation über URL-Hash); offen: Aktivitäten, Dashboard, Tagescheck
+4. MVP-Bildschirme: **Onboarding/Profil, Gewicht, Backup-Oberfläche, Mahlzeiten und Aktivitäten fertig** (`src/ui`, Navigation über URL-Hash); offen: Dashboard, Tagescheck, Einstellungen
    - Mahlzeiten: `src/domain/intake.ts` (Regeln), `src/data/intake.ts` (Einträge, Gerichte), `src/data/drinks.ts`, `src/ui/MealsScreen.tsx`.
-     Wiederverwendbar für Aktivitäten und Tagescheck: `DayNavigator`, `Snackbar`, `useAction`, `DrinkCard`
+     Wiederverwendbar für den Tagescheck: `useSelectedDay`, `DayNavigator`, `Snackbar`, `useAction`, `DrinkCard`
+   - Aktivitäten: `src/domain/activity.ts`, `src/data/activity.ts`, `src/ui/ActivitiesScreen.tsx`, `src/ui/ActivityTypesScreen.tsx`
+   - Einstellungen für Basisfaktor, Zieldefizit, Zielgewicht und Schritte-Sockel fehlen noch; bis dahin gelten die Werte aus dem Onboarding (bzw. Import) und Sockel 3000
    - Noch nicht dabei: Knopf „Tagescheck“ in der Datumszeile (kommt mit dem Tagescheck); „Mit Zutaten“ und „Aus Katalog suchen“ (brauchen die BLS-Suche,
      Phase 6). Zutaten aus importierten Sicherungen bleiben beim Bearbeiten erhalten, sind aber nicht änderbar
 5. Auswertung: Wochenfächer, Tagesringe, Gewichtsdiagramm, Prognose, Streak — offen
@@ -37,7 +41,7 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
 
 ## Nächster Schritt
-Phase 4 fortsetzen: Aktivitäten, danach Dashboard und Tagescheck.
+Phase 4 fortsetzen: Tagescheck und Dashboard, danach die fehlenden Einstellungen.
 
 ## Nützliche Stellen im Original
 - Formeln/Regeln: `core-domain/src/main/kotlin/de/apps/kilocoach/domain/` (time, energy, weight, balance, forecast, activity)

@@ -115,3 +115,9 @@ a.button { display: grid; place-items: center; min-height: 48px; border: 1px sol
 .drink .head { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
 .amounts { display: flex; flex-wrap: wrap; gap: 8px; }
 .amount { padding: 0 14px; border: 1px solid var(--muted); border-radius: 12px; color: var(--fg); }
+
+.activities { padding-right: 16px; }
+.row small.double { color: var(--error); }
+.counts { display: grid; justify-items: center; gap: 4px; flex: none; margin-left: 12px; padding: 8px 0; font-size: 0.75rem; }
+.counts input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); }
+.preview { min-height: 1.5em; margin: 0; font-size: 1.15rem; font-weight: 600; }

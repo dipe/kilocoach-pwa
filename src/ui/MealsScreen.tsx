@@ -2,7 +2,7 @@
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { type FormEvent, useRef, useState } from "react";
-import { db, loadSettings } from "../data/db";
+import { db } from "../data/db";
 import { addManualIntake, deleteIntake, editIntake, repeatIntake, restoreIntake, saveDish } from "../data/intake";
 import { formatKcal } from "../domain/format";
 import { originOf, sumKcal, validateIntake } from "../domain/intake";
@@ -15,39 +15,33 @@ import { DrinksTab, useDrinkHistory } from "./DrinksTab";
 import { DrinkTypesScreen } from "./DrinkTypesScreen";
 import { MealFields, useAction, useMealForm } from "./MealForm";
 import { type Notice, Snackbar } from "./Snackbar";
-import { useToday } from "./hooks";
+import { useSelectedDay } from "./hooks";
 import { Icon, OriginIcon } from "./icons";
 
 const MODES = ["Manuell", "Liste", "Getränke"] as const;
 
 /** `manageDrinks` zeigt die Getränkeverwaltung; Tag und Reiter bleiben dabei erhalten. */
 export function MealsScreen({ manageDrinks }: { manageDrinks: boolean }) {
-  const today = useToday();
+  const day = useSelectedDay();
   const [mode, setMode] = useState<(typeof MODES)[number]>("Manuell");
-  // null = heute, wandert mit dem Tageswechsel mit.
-  const [selected, setSelected] = useState<LogicalDate | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const drinks = useDrinkHistory();
 
-  const startDate = useLiveQuery(async () => (await loadSettings())?.startDate ?? null);
-  const min = startDate && startDate <= today ? startDate : null;
-  let date = selected && selected < today ? selected : today;
-  if (min && date < min) date = min;
-
-  const data = useLiveQuery(async () => ({
+  const date = day?.date;
+  const data = useLiveQuery(async () => date && {
     date,
     entries: await db.intake.where("logicalDate").equals(date).sortBy("timestamp"),
     dishes: await db.dishes.toArray(),
     drinkTypes: await db.drinkTypes.toArray(),
-  }), [date]);
-  if (startDate === undefined || !data) return null;
+  }, [date]);
+  if (!day || !date || !data) return null;
   if (manageDrinks) return <DrinkTypesScreen types={data.drinkTypes} />;
   // Beim Tageswechsel liefert die Abfrage kurz noch den vorigen Tag.
   const entries = data.date === date ? data.entries : [];
 
   return (
     <>
-      <DayNavigator date={date} min={min} today={today} onChange={(d) => setSelected(d === today ? null : d)} />
+      <DayNavigator {...day} />
       <div className="segments" role="group" aria-label="Art der Erfassung">
         {MODES.map((m) => <button key={m} aria-pressed={m === mode} onClick={() => setMode(m)}>{m}</button>)}
       </div>

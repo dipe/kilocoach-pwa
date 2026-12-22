@@ -12,9 +12,12 @@ const oneDecimal = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 1, ma
 export const formatOneDecimal = (value: number): string => oneDecimal.format(value);
 export const formatKg = (value: number): string => `${formatOneDecimal(value)} kg`;
 
+/** Ganze Zahl mit Tausenderpunkt, z. B. 8.234. */
+export const formatWhole = (value: number): string => String(value).replace(/\B(?=(\d{3})+$)/g, ".");
+
 /** Ganze kcal mit Tausenderpunkt und echtem Minuszeichen; `signed` zeigt auch das Plus. */
 export function formatKcal(value: number, signed = false): string {
-  const digits = String(Math.abs(value)).replace(/\B(?=(\d{3})+$)/g, ".");
+  const digits = formatWhole(Math.abs(value));
   const sign = value < 0 ? "−" : signed && value > 0 ? "+" : "";
   return `${sign}${digits} kcal`;
 }
