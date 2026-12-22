@@ -8,6 +8,7 @@ import { db, requestPersistentStorage } from "./data/db";
 import { seedIfEmpty } from "./data/seed";
 import type { Profile } from "./domain/model";
 import { BackupReminder } from "./ui/BackupReminder";
+import { MealsScreen } from "./ui/MealsScreen";
 import { Onboarding } from "./ui/Onboarding";
 import { ProfileScreen } from "./ui/ProfileScreen";
 import { SettingsScreen } from "./ui/SettingsScreen";
@@ -22,6 +23,7 @@ const TABS = [
   { path: "mehr", label: "Mehr" },
 ];
 
+const DRINKS_PAGE = "mahlzeiten/getraenke";
 /** Unterseiten von „Mehr“. */
 const PAGES = [
   { path: "mehr/profil", label: "Profil", render: (profile: Profile) => <ProfileScreen profile={profile} /> },
@@ -62,12 +64,14 @@ function Home({ profile }: { profile: Profile }) {
   const route = useRoute();
   const tab = TABS.find((t) => t.path === route.split("/")[0]) ?? TABS[0]!;
   const page = PAGES.find((p) => p.path === route);
+  // Gehört zum Mahlzeiten-Tab, damit dort Tag und Reiter erhalten bleiben.
+  const manageDrinks = route === DRINKS_PAGE;
   return (
     <>
       <main className="content">
-        {page && <a className="back" href="#/mehr">‹ Mehr</a>}
-        <h1>{page?.label ?? tab.label}</h1>
-        {page ? page.render(profile) : <TabContent path={tab.path} profile={profile} />}
+        {(page || manageDrinks) && <a className="back" href={`#/${tab.path}`}>‹ {tab.label}</a>}
+        <h1>{manageDrinks ? "Getränke verwalten" : page?.label ?? tab.label}</h1>
+        {page ? page.render(profile) : <TabContent path={tab.path} profile={profile} manageDrinks={manageDrinks} />}
       </main>
       <nav className="tabs" aria-label="Hauptnavigation">
         {TABS.map((t) => (
@@ -78,8 +82,10 @@ function Home({ profile }: { profile: Profile }) {
   );
 }
 
-function TabContent({ path, profile }: { path: string; profile: Profile }) {
+function TabContent({ path, profile, manageDrinks }: { path: string; profile: Profile; manageDrinks: boolean }) {
   switch (path) {
+    case "mahlzeiten":
+      return <MealsScreen manageDrinks={manageDrinks} />;
     case "gewicht":
       return <WeightScreen />;
     case "mehr":

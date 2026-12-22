@@ -1,7 +1,7 @@
 // Gewicht-Tab: Trend, Veränderung pro Woche, erfassen, bearbeiten, löschen mit „Rückgängig“. Diagramm und Prognose folgen in Phase 5.
 
 import { useLiveQuery } from "dexie-react-hooks";
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 import { db, loadSettings } from "../data/db";
 import { addWeight, canDeleteWeight, deleteWeight, editWeight, restoreWeight } from "../data/weight";
 import { formatDate, formatKg, formatOneDecimal, formatWeeklyChange, parseDecimalDe } from "../domain/format";
@@ -12,22 +12,16 @@ import {
 } from "../domain/weight";
 import { Dialog } from "./Dialog";
 import { NumberField } from "./NumberField";
+import { type Notice, Snackbar } from "./Snackbar";
 import { useToday } from "./hooks";
-
-const SNACKBAR_MS = 10_000;
+import { Icon } from "./icons";
 
 export function WeightScreen() {
   const today = useToday();
   const [edit, setEdit] = useState<WeightMeasurement | "new" | null>(null);
   const [confirm, setConfirm] = useState<WeightMeasurement | null>(null);
-  const [deleted, setDeleted] = useState<WeightMeasurement | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const data = useLiveQuery(async () => ({ weights: await db.weights.toArray(), startDate: (await loadSettings())?.startDate ?? null }));
-
-  useEffect(() => {
-    if (!deleted) return;
-    const timer = setTimeout(() => setDeleted(null), SNACKBAR_MS);
-    return () => clearTimeout(timer);
-  }, [deleted]);
 
   if (!data) return null;
   const { weights, startDate } = data;
@@ -47,11 +41,11 @@ export function WeightScreen() {
               <strong>{formatKg(m.kg)}</strong>
               <span className="icons">
                 <button className="icon" aria-label={`Messung vom ${formatDate(m.logicalDate)} bearbeiten`} onClick={() => setEdit(m)}>
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4" /></svg>
+                  <Icon name="edit" />
                 </button>
                 {canDeleteWeight(m, startDate) && (
                   <button className="icon" aria-label={`Messung vom ${formatDate(m.logicalDate)} löschen`} onClick={() => setConfirm(m)}>
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5" /></svg>
+                    <Icon name="delete" />
                   </button>
                 )}
               </span>
@@ -60,13 +54,9 @@ export function WeightScreen() {
         </ul>
       )}
       {edit && <EditDialog measurement={edit === "new" ? null : edit} startDate={startDate} today={today} onClose={() => setEdit(null)} />}
-      {confirm && <DeleteDialog measurement={confirm} onClose={() => setConfirm(null)} onDeleted={setDeleted} />}
-      {deleted && (
-        <div className="snackbar" role="status">
-          Messung gelöscht
-          <button onClick={() => void restoreWeight(deleted).then(() => setDeleted(null))}>Rückgängig</button>
-        </div>
-      )}
+      {confirm && <DeleteDialog measurement={confirm} onClose={() => setConfirm(null)}
+        onDeleted={(m) => setNotice({ text: "Messung gelöscht", undo: () => restoreWeight(m) })} />}
+      <Snackbar notice={notice} onClose={() => setNotice(null)} />
     </>
   );
 }

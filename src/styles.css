@@ -80,3 +80,38 @@ button.danger { color: var(--error); }
 .stack h2 { font-size: 1.15rem; }
 .menu a + a { border-top: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); }
 .plain { margin: 12px 0; padding: 0; list-style: none; line-height: 1.6; }
+
+.day { display: flex; align-items: center; margin: 0 -8px 8px; }
+.day .grow { position: relative; flex: 1; text-align: center; }
+.day input { position: absolute; inset: 0; width: 100%; opacity: 0; pointer-events: none; }
+.arrow { font-size: 1.8rem; }
+.segments { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: 0 0 16px; border: 1px solid var(--muted); border-radius: 24px; overflow: hidden; }
+.segments button { padding: 0 4px; border-radius: 0; color: var(--fg); }
+.segments button + button { border-left: 1px solid var(--muted); }
+.segments button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--accent); }
+.sum { margin: 20px 0 8px; font-size: 1.15rem; }
+.gap { margin-top: 8px; }
+a.button { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--accent); border-radius: 24px; text-decoration: none; font-weight: 600; }
+
+.row { display: flex; flex: 1; align-items: center; gap: 12px; min-width: 0; min-height: 56px; padding: 6px 0; border-radius: 8px; color: var(--fg); font-weight: 400; text-align: left; }
+.row .grow { min-width: 0; overflow-wrap: anywhere; }
+.row small { display: block; margin-top: 2px; color: var(--muted); font-size: 0.85rem; }
+.row .value { font-weight: 600; white-space: nowrap; }
+.origin { display: grid; flex: none; color: var(--muted); }
+.origin svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon { flex: none; }
+.icon svg.filled { fill: currentColor; }
+.pick { max-height: 50dvh; margin: 0; padding: 0; overflow-y: auto; }
+
+.side-actions { display: flex; flex-wrap: wrap; justify-content: space-between; margin: 0 -12px; }
+.side-actions button { padding: 0 12px; }
+.side-actions .icon { padding: 0; }
+.actions .first { margin-right: auto; }
+.wrap { flex-wrap: wrap; }
+.check { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.check input { width: 22px; height: 22px; accent-color: var(--accent); }
+
+.drink { padding-bottom: 4px; }
+.drink .head { display: flex; justify-content: space-between; gap: 12px; margin: 0 0 12px; }
+.amounts { display: flex; flex-wrap: wrap; gap: 8px; }
+.amount { padding: 0 14px; border: 1px solid var(--muted); border-radius: 12px; color: var(--fg); }

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // Ablauf in der Oberfläche: Onboarding ausfüllen, Startseite, Mehr → Profil, bearbeiten.
 import "fake-indexeddb/auto";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { App } from "./App";
 import { exportJson } from "./data/backup";
@@ -117,4 +117,84 @@ it("Import: ungültige Datei wird abgelehnt, gültige erst nach der Vorschau üb
   expect(await screen.findByText("Gewichte: 1 hinzugefügt, 0 aktualisiert, 0 unverändert")).toBeTruthy();
   expect(await db.weights.count()).toBe(1);
   expect(await screen.findByRole("button", { name: /herunterladen/ })).toBeTruthy();
+});
+
+it("Mahlzeit eintragen, bearbeiten, wiederholen, löschen und als Gericht übernehmen", async () => {
+  await onboard();
+  fireEvent.click(screen.getByRole("link", { name: "Mahlzeiten" }));
+  await screen.findByText("Noch nichts erfasst");
+  // Am Starttag geht es weder zurück noch in die Zukunft.
+  expect(button("Voriger Tag").disabled).toBe(true);
+  expect(button("Nächster Tag").disabled).toBe(true);
+
+  fireEvent.click(button("Hinzufügen"));
+  expect(screen.getByText("Bitte einen Namen eingeben")).toBeTruthy();
+  type("Name", "Pasta");
+  expect(screen.queryByText("Bitte einen Namen eingeben")).toBeNull();
+  type("kcal", "5001");
+  fireEvent.click(button("Hinzufügen"));
+  expect(screen.getByText("Zwischen 1 und 5000 kcal")).toBeTruthy();
+  type("kcal", "600");
+  fireEvent.click(button("Hinzufügen"));
+  expect(await screen.findByText("Tagessumme: 600 kcal")).toBeTruthy();
+  expect(screen.getByLabelText<HTMLInputElement>("Name").value).toBe("");
+
+  fireEvent.click(button("Pasta noch einmal hinzufügen"));
+  const dialog = () => within(screen.getByRole("dialog"));
+  fireEvent.change(dialog().getByLabelText("kcal"), { target: { value: "150" } });
+  fireEvent.click(dialog().getByRole("button", { name: "Hinzufügen" }));
+  expect(await screen.findByText("Tagessumme: 750 kcal")).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("button", { name: /Pasta\s*600 kcal/ }));
+  fireEvent.click(button("Zur Gerichteliste"));
+  expect(await screen.findByText("Zur Gerichteliste hinzugefügt")).toBeTruthy();
+  fireEvent.click(button("Löschen"));
+  expect(await screen.findByText("Eintrag gelöscht")).toBeTruthy();
+  expect(await screen.findByText("Tagessumme: 150 kcal")).toBeTruthy();
+  fireEvent.click(button("Rückgängig"));
+  expect(await screen.findByText("Tagessumme: 750 kcal")).toBeTruthy();
+
+  fireEvent.click(button("Liste"));
+  fireEvent.click(screen.getByRole("button", { name: /^Manuell erfasst\s*Pasta/ }));
+  expect(await screen.findByText("Hinzugefügt")).toBeTruthy();
+  expect(await db.intake.count()).toBe(3);
+  fireEvent.click(button("Rückgängig"));
+  await waitFor(async () => expect(await db.intake.count()).toBe(2));
+});
+
+it("Getränke: hinzufügen, tippen, rückgängig, verwalten ohne den Reiter zu verlieren", async () => {
+  await onboard();
+  location.hash = "#/mahlzeiten";
+  fireEvent.click(await screen.findByRole("button", { name: "Getränke" }));
+  expect(screen.getByText(/Noch keine Favoriten/)).toBeTruthy();
+  fireEvent.click(button("Getränk hinzufügen"));
+  type("Getränk suchen", "CO");
+  expect(screen.queryByRole("button", { name: /Bier/ })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: /Cola/ }));
+
+  // Schnelle Tipps zählen alle.
+  fireEvent.click(button("0,5 Liter"));
+  fireEvent.click(button("0,5 Liter"));
+  expect(await screen.findByText("+ 0,5 l ×2")).toBeTruthy();
+  expect(screen.getByText("Getränke: 420 kcal")).toBeTruthy();
+  fireEvent.click(button("Zurücksetzen"));
+  expect(await screen.findByText("0 l · 0 kcal")).toBeTruthy();
+  fireEvent.click(button("Rückgängig"));
+  expect(await screen.findByText("1 l · 420 kcal")).toBeTruthy();
+
+  location.hash = "#/mahlzeiten/getraenke";
+  fireEvent.click(await screen.findByRole("button", { name: "Bier: Favorit" }));
+  await waitFor(() => expect(button("Bier: Favorit").getAttribute("aria-pressed")).toBe("true"));
+  fireEvent.click(button("Neues Getränk"));
+  type("Name", "cola");
+  fireEvent.click(button("Speichern"));
+  expect(await screen.findByText("Dieses Getränk existiert bereits")).toBeTruthy();
+  expect(screen.getByText("Ganze Zahl von 1 bis 9000")).toBeTruthy();
+  fireEvent.click(button("Abbrechen"));
+
+  location.hash = "#/mahlzeiten";
+  expect(await screen.findByRole("region", { name: "Bier" })).toBeTruthy();
+  fireEvent.click(button("Cola löschen"));
+  await waitFor(() => expect(screen.queryByRole("region", { name: "Cola" })).toBeNull());
+  expect(await db.intake.count()).toBe(0);
 });

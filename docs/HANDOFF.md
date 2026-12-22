@@ -23,17 +23,21 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 - Bei Widersprüchen gilt der Code des Originals, nicht `docs/PROJECT.md` (stellenweise überholt, z. B. Radfahren, Health Connect).
 
 ## Phasen
-1. Machbarkeit auf dem Handy (Checkliste in README.md) — offen, CORS der drei APIs ungeprüft
+1. Machbarkeit auf dem Handy (Checkliste in README.md) — App läuft laut Nutzertest auf dem Handy; Kamera, `BarcodeDetector` und CORS der drei APIs ungeprüft
 2. Rechenkern `src/domain` — **fertig**, 25 Tests mit Erwartungswerten aus den Originaltests
 3. Daten `src/data` — **fertig**: Dexie-Schema, Seeds, persist, JSON-Backup (`backup.ts` Service, `backupFormat.ts` Lesen/Prüfen/Schreiben,
    `backupMerge.ts` Zusammenführen) mit portierten Originaltests. Mit einer echten Android-Sicherung noch ungetestet
-4. MVP-Bildschirme: **Onboarding/Profil, Gewicht und Backup-Oberfläche fertig** (`src/ui`, Navigation über URL-Hash); offen: Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten, Dashboard, Tagescheck
+4. MVP-Bildschirme: **Onboarding/Profil, Gewicht, Backup-Oberfläche und Mahlzeiten fertig** (`src/ui`, Navigation über URL-Hash); offen: Aktivitäten, Dashboard, Tagescheck
+   - Mahlzeiten: `src/domain/intake.ts` (Regeln), `src/data/intake.ts` (Einträge, Gerichte), `src/data/drinks.ts`, `src/ui/MealsScreen.tsx`.
+     Wiederverwendbar für Aktivitäten und Tagescheck: `DayNavigator`, `Snackbar`, `useAction`, `DrinkCard`
+   - Noch nicht dabei: Knopf „Tagescheck“ in der Datumszeile (kommt mit dem Tagescheck); „Mit Zutaten“ und „Aus Katalog suchen“ (brauchen die BLS-Suche,
+     Phase 6). Zutaten aus importierten Sicherungen bleiben beim Bearbeiten erhalten, sind aber nicht änderbar
 5. Auswertung: Wochenfächer, Tagesringe, Gewichtsdiagramm, Prognose, Streak — offen
 6. Barcode und Foto-KI (größter Brocken; `feature-intake` im Original ~4.200 Zeilen) — offen
 7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
 
 ## Nächster Schritt
-Phase 4 fortsetzen: Mahlzeiten, Aktivitäten, Dashboard.
+Phase 4 fortsetzen: Aktivitäten, danach Dashboard und Tagescheck.
 
 ## Nützliche Stellen im Original
 - Formeln/Regeln: `core-domain/src/main/kotlin/de/apps/kilocoach/domain/` (time, energy, weight, balance, forecast, activity)
