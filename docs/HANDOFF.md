@@ -1,0 +1,40 @@
+# Übergabe aus der Planungs-Session (Stand 2026-12-22)
+
+## Ziel
+Die Android-App Kilocoach (https://github.com/dgi-ct/kilocoach, c't, MIT) als PWA nachbauen.
+Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Server, Daten nur im Browser.
+
+## Entscheidungen
+- Stack: TypeScript, React 19, Vite 8, vite-plugin-pwa, Dexie (IndexedDB), Vitest. Hosting statisch (z. B. GitHub Pages).
+- Formeln, Rundung (wie Kotlin `roundToInt` = `Math.round`), Tageswechsel 03:00 und Datenmodell 1:1 aus dem Original.
+- JSON-Backup soll das Original-Format (Schema 1, `core-data/.../backup/dto/BackupDto.kt`) lesen und schreiben.
+- Start-Getränke/-Aktivitäten mit den festen UUIDs des Originals (`src/domain/seeds.ts`).
+- Barcode: nativer `BarcodeDetector` (Chrome Android), kein ZXing. Danach Open Food Facts.
+- Foto-KI: OpenRouter bzw. Gemini direkt aus dem Browser mit eigenem API-Key; Bild vorher auf 1024 px verkleinern.
+  Gemini Nano entfällt. Key liegt im Browser-Speicher; strenge CSP in `index.html`, keine Fremdskripte.
+- Kein Health Connect im Web: Schritte manuell. Abend-Erinnerung (22 Uhr) ist ohne Server nicht zuverlässig möglich; offen.
+- Sicherheits-Backups vor einem Import liegen in IndexedDB (Tabelle `safetyBackups`, die neuesten 5), im selben Speicher wie die Daten:
+  Sie helfen gegen einen falschen Import, nicht gegen gelöschte Browserdaten.
+- API-Key in `kv` nie unter dem Schlüssel `app` ablegen; nur dieser Eintrag wird gesichert.
+- Größtes Risiko Datenverlust: `navigator.storage.persist()` (eingebaut) und Backup-Erinnerung gehören ins MVP.
+- Bei Widersprüchen gilt der Code des Originals, nicht `docs/PROJECT.md` (stellenweise überholt, z. B. Radfahren, Health Connect).
+
+## Phasen
+1. Machbarkeit auf dem Handy (Checkliste in README.md) — offen, CORS der drei APIs ungeprüft
+2. Rechenkern `src/domain` — **fertig**, 25 Tests mit Erwartungswerten aus den Originaltests
+3. Daten `src/data` — **fertig**: Dexie-Schema, Seeds, persist, JSON-Backup (`backup.ts` Service, `backupFormat.ts` Lesen/Prüfen/Schreiben,
+   `backupMerge.ts` Zusammenführen) mit portierten Originaltests. Mit einer echten Android-Sicherung noch ungetestet; Oberfläche fehlt (Phase 4)
+4. MVP-Bildschirme: Onboarding/Profil, Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten, Gewicht, Dashboard, Tagescheck — offen
+5. Auswertung: Wochenfächer, Tagesringe, Gewichtsdiagramm, Prognose, Streak — offen
+6. Barcode und Foto-KI (größter Brocken; `feature-intake` im Original ~4.200 Zeilen) — offen
+7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
+
+## Nächster Schritt
+Phase 4: MVP-Bildschirme, zuerst Onboarding/Profil. Zum Tab „Mehr“ gehört die Oberfläche für das Backup
+(`exportJson`, `previewBackup`, `importBackup`; Fehler-/Warncodes brauchen deutsche Texte).
+
+## Nützliche Stellen im Original
+- Formeln/Regeln: `core-domain/src/main/kotlin/de/apps/kilocoach/domain/` (time, energy, weight, balance, forecast, activity)
+- Entscheidungen D-1 … D-11x: `docs/DECISIONS.md`; Bedienung: `docs/ANLEITUNG-NUTZUNG.md`
+- KI-Aufrufe: `ai-estimation/src/main/kotlin/.../{GeminiEstimator,OpenRouterEstimator,ImagePreparer}.kt`
+- BLS-Tabelle: `core-data/src/main/assets/food/bls_4_0.tsv` (liegt hier unter `public/`, CC BY 4.0, Quellenangabe nötig)

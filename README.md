@@ -1,0 +1,49 @@
+# Kilocoach PWA
+
+Nachbau der Android-App [Kilocoach](https://github.com/dgi-ct/kilocoach) (c't, MIT-Lizenz) als Progressive Web App.
+Zielplattform vorerst: **Chrome auf Android**. Alle Daten bleiben im Browser (IndexedDB), es gibt kein Konto und keinen Server.
+
+## Loslegen
+
+```bash
+npm install
+npm test          # Rechenkern und Datenbank
+npm run dev       # Entwicklungsserver
+npm run build     # Produktionsbuild nach dist/
+```
+
+Fürs Handy: `dist/` auf einen HTTPS-Host legen (z. B. GitHub Pages mit `BASE=/<repo>/ npm run build`),
+in Chrome öffnen und „App installieren“ wählen. Service Worker und Kamera brauchen HTTPS.
+
+## Stand
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 1 | Machbarkeit auf dem Gerät | Checkliste unten |
+| 2 | Rechenkern (`src/domain`) | ✔ Tag/Woche, Energie, Trend, Bilanz, Prognose, mit portierten Originaltests |
+| 3 | Daten (`src/data`) | ✔ Dexie-Schema, Seeds, dauerhafter Speicher, JSON-Backup (noch ohne Oberfläche) |
+| 4 | MVP-Bildschirme | offen |
+| 5 | Auswertung (Fächer, Ringe, Diagramm, Streak) | offen |
+| 6 | Barcode (`BarcodeDetector`) und Foto-KI | offen |
+| 7 | CSV, Feinschliff | offen |
+
+## Checkliste Phase 1 (auf dem Android-Handy)
+
+- [ ] App installiert sich, startet offline (Flugmodus) und zeigt keinen Speicher-Hinweis
+- [ ] `BarcodeDetector` mit Format `ean_13` vorhanden
+- [ ] Kamera per `getUserMedia` (Rückkamera) und Foto per `<input type="file" capture>`
+- [ ] Browser-Aufrufe (CORS) an `openrouter.ai`, `generativelanguage.googleapis.com`, `world.openfoodfacts.org`
+
+## Abweichungen vom Original
+
+- Tageswechsel, Formeln, Rundung und Datenmodell sind 1:1 übernommen; Backups (Schema 1) sind mit der Android-App austauschbar.
+- Kein Health Connect (Schritte werden von Hand eingetragen), kein Gemini Nano.
+- Abend-Erinnerung ist ohne Server nicht zuverlässig möglich (offen).
+- Der API-Key liegt im Browser-Speicher und ist schwächer geschützt als im Android-Keystore; die CSP in `index.html`
+  erlaubt nur die drei Dienste oben.
+
+## Lizenzen
+
+Code: MIT, nach dem Original (`LICENSE.original-kilocoach`).
+`public/bls_4_0.tsv`: Max Rubner-Institut (2025), Bundeslebensmittelschlüssel (BLS) 4.0, CC BY 4.0,
+DOI 10.25826/Data20251217-134202-0; übernommen sind nur die Energiewerte.
