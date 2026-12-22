@@ -24,13 +24,13 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 2. Rechenkern `src/domain` — **fertig**, 25 Tests mit Erwartungswerten aus den Originaltests
 3. Daten `src/data` — **fertig**: Dexie-Schema, Seeds, persist, JSON-Backup (`backup.ts` Service, `backupFormat.ts` Lesen/Prüfen/Schreiben,
    `backupMerge.ts` Zusammenführen) mit portierten Originaltests. Mit einer echten Android-Sicherung noch ungetestet; Oberfläche fehlt (Phase 4)
-4. MVP-Bildschirme: Onboarding/Profil, Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten, Gewicht, Dashboard, Tagescheck — offen
+4. MVP-Bildschirme: **Onboarding/Profil fertig** (`src/ui`, Navigation über URL-Hash); offen: Backup-Oberfläche, Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten, Gewicht, Dashboard, Tagescheck
 5. Auswertung: Wochenfächer, Tagesringe, Gewichtsdiagramm, Prognose, Streak — offen
 6. Barcode und Foto-KI (größter Brocken; `feature-intake` im Original ~4.200 Zeilen) — offen
 7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
 
 ## Nächster Schritt
-Phase 4: MVP-Bildschirme, zuerst Onboarding/Profil. Zum Tab „Mehr“ gehört die Oberfläche für das Backup
+Phase 4 fortsetzen: Gewicht, Mahlzeiten, Aktivitäten, Dashboard. Zum Tab „Mehr“ gehört die Oberfläche für das Backup
 (`exportJson`, `previewBackup`, `importBackup`; Fehler-/Warncodes brauchen deutsche Texte).
 
 ## Nützliche Stellen im Original

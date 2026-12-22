@@ -22,7 +22,7 @@ in Chrome öffnen und „App installieren“ wählen. Service Worker und Kamera 
 | 1 | Machbarkeit auf dem Gerät | Checkliste unten |
 | 2 | Rechenkern (`src/domain`) | ✔ Tag/Woche, Energie, Trend, Bilanz, Prognose, mit portierten Originaltests |
 | 3 | Daten (`src/data`) | ✔ Dexie-Schema, Seeds, dauerhafter Speicher, JSON-Backup (noch ohne Oberfläche) |
-| 4 | MVP-Bildschirme | offen |
+| 4 | MVP-Bildschirme | Onboarding und Profil fertig, Rest offen |
 | 5 | Auswertung (Fächer, Ringe, Diagramm, Streak) | offen |
 | 6 | Barcode (`BarcodeDetector`) und Foto-KI | offen |
 | 7 | CSV, Feinschliff | offen |
