@@ -11,9 +11,11 @@ import { mondayOf, weekNumberSinceStart } from "../domain/time";
 import { weightReminderDueDays } from "../domain/weight";
 import { type FanSegment, byDate, dayCells, fanSegments } from "../domain/weeks";
 import { BackupReminder } from "./BackupReminder";
+import { WithHelp } from "./Manual";
 import { Ring } from "./Ring";
 import { StreakCard } from "./StreakCard";
 import { WeekFan } from "./WeekFan";
+import { PAGE_HELP } from "./help";
 import { hrefTo, useToday } from "./hooks";
 
 export function DashboardScreen({ profile }: { profile: Profile }) {
@@ -38,7 +40,7 @@ export function DashboardScreen({ profile }: { profile: Profile }) {
   const weightDays = weightReminderDueDays(data.lastWeight, today, profile.createdDate);
   return (
     <>
-      <h1>{startDate ? `Woche ${weekNumberSinceStart(startDate, today)}` : "Start"}</h1>
+      <WithHelp about="Start" section={PAGE_HELP[""]}><h1>{startDate ? `Woche ${weekNumberSinceStart(startDate, today)}` : "Start"}</h1></WithHelp>
       {state && state.openDays.length > 0 && (
         <a className="card hint" href={hrefTo("tagescheck", { tag: state.openDays[0]! })}>
           <span>{state.openDays.length === 1 ? "1 Vortag" : `${state.openDays.length} Vortage`} ohne Einträge</span><span aria-hidden="true">›</span>

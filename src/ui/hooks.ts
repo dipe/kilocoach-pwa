@@ -78,6 +78,19 @@ export function usePageChange(path: string, title: string) {
   return main;
 }
 
+/** Wie [usePageChange] für Seiten, die sich innerhalb eines Pfads ändern und ihren Inhalt erst laden: neue Abschnitte beginnen bei `target`. */
+export function enterSection(title: string, target: HTMLElement | null) {
+  document.title = `${title} – Kilocoach`;
+  const known = history.state?.section === true;
+  if (!known) history.replaceState({ ...history.state, seen: true, section: true }, "");
+  if (!target) return;
+  target.tabIndex = -1;
+  target.focus({ preventScroll: true });
+  if (known) return;
+  if (target.tagName === "H1") window.scrollTo(0, 0);
+  else target.scrollIntoView();
+}
+
 export function useRoute(): Route {
   const [hash, setHash] = useState(location.hash);
   useEffect(() => {

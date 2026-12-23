@@ -7,6 +7,8 @@ import { type AiSettings, deleteApiKey, deleteModel, loadAiSettings, saveApiKey,
 import { AI_PROVIDERS, type AiProvider, PROVIDER_NAME, sameModel } from "../domain/aiModels";
 import { Dialog } from "./Dialog";
 import { TextField } from "./TextField";
+import { WithHelp } from "./Manual";
+import { AI_HELP } from "./help";
 import { Icon } from "./icons";
 
 const KEY_PAGE: Record<AiProvider, { url: string; label: string }> = {
@@ -23,7 +25,7 @@ export function AiSection() {
   if (!ai) return null;
   return (
     <section className="card stack">
-      <h2>KI</h2>
+      <WithHelp about="KI" section={AI_HELP}><h2>KI</h2></WithHelp>
       <p className="muted">Schätzt Mahlzeiten aus einem Foto. Dafür brauchst du bei einem der beiden Anbieter einen eigenen API-Key.</p>
       {AI_PROVIDERS.map((p) => <KeyForm key={p} provider={p} hasKey={ai.hasKey[p]} />)}
       <p className="muted">

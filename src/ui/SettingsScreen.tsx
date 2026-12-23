@@ -19,7 +19,9 @@ import { STEP_BASELINE_MAX, snapStepBaseline } from "../domain/settings";
 import { deviceZone, logicalDayOf } from "../domain/time";
 import { AiSection } from "./AiSection";
 import { Dialog } from "./Dialog";
+import { WithHelp } from "./Manual";
 import { Stepper } from "./Stepper";
+import { DATA_HELP } from "./help";
 import { useToday } from "./hooks";
 
 type DialogState =
@@ -165,7 +167,7 @@ function DataSection() {
   return (
     <>
       <section className="card stack">
-        <h2>Daten</h2>
+        <WithHelp about="Daten" section={DATA_HELP}><h2>Daten</h2></WithHelp>
         <p className="muted">
           Deine Daten liegen nur in diesem Browser. Eine Sicherung schützt vor Verlust und lässt sich auch in die Android-App importieren.
         </p>

@@ -1,12 +1,14 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { VitePWA } from "vite-plugin-pwa";
+import { manualPlugin } from "./build/manual.ts";
 
 // Relative Pfade: Derselbe Build läuft auf einer eigenen Domain und in einem Unterordner.
 export default defineConfig({
   base: "./",
   plugins: [
     react(),
+    manualPlugin(),
     VitePWA({
       registerType: "prompt",
       includeAssets: ["icon.svg"],

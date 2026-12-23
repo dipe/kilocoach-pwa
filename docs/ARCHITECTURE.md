@@ -67,9 +67,10 @@ Die Adresse steht im URL-Hash, z. B. `#/mahlzeiten?tag=2026-12-20&reiter=getraen
 | `#/mahlzeiten/getraenke` | Getränke verwalten |
 | `#/aktivitaeten?tag=`, `#/aktivitaeten/typen` | Aktivitäten, Typen verwalten |
 | `#/gewicht` | Gewicht |
+| `#/mehr/anleitung?abschnitt=` | Bedienungsanleitung; `abschnitt` ist der Anker eines Kapitels oder Unterabschnitts, sonst das Inhaltsverzeichnis. Auch ohne Profil erreichbar |
 | `#/mehr`, `#/mehr/profil`, `#/mehr/zielmarke`, `#/mehr/einstellungen` | Mehr und Unterseiten |
 
-Ohne `tag` gilt heute. Unterseiten behalten Tag und Reiter. Ohne Profil zeigt `App.tsx` statt aller Routen das Onboarding.
+Ohne `tag` gilt heute. Unterseiten behalten Tag und Reiter. Ohne Profil zeigt `App.tsx` statt aller übrigen Routen das Onboarding.
 
 ## Datenmodell
 
@@ -116,6 +117,7 @@ Schemaänderungen bekommen in `src/data/db.ts` eine neue `version(n)`. Bestehend
 | `product.ts` | Antwort von Open Food Facts, Produktkarte | `integration-openfoodfacts`, `feature-intake` |
 | `estimate.ts`, `aiModels.ts` | Prompt, Auswertung der KI-Antwort, Modellliste | `ai-estimation`, `core-domain/settings` |
 | `csv.ts` | Tabellen und ZIP | `core-data/backup` |
+| `manual.ts` | Aufbau der Bedienungsanleitung, Suche nach Ankern | – |
 | `format.ts` | Deutsche Zahlen- und Datumsformate | `core-ui/format` |
 | `model.ts`, `seeds.ts` | Gespeicherte Typen, Startdaten | `core-domain` |
 
@@ -138,6 +140,7 @@ Schemaänderungen bekommen in `src/data/db.ts` eine neue `version(n)`. Bestehend
 - **Unterseiten und Teile der Mahlzeiten:** `DishList`, `DrinksTab`, `DrinkTypesScreen`, `MealPage`, `FoodDialog`, `PhotoScreen`, `BarcodeScreen`
 - **Grafik (SVG):** `Ring`, `WeekFan`, `WeightChart`, `StreakCard`, `icons`
 - **Bausteine:** `Dialog`, `Snackbar`, `Stepper`, `TextField`, `NumberField`, `DayNavigator`, `MealForm`, `ProfileFormFields`, `BackupReminder`
+- **Anleitung:** `Manual` (Seite, „?“ und Hilfefenster), `help.ts` (welcher Abschnitt zu welcher Seite gehört)
 - **Browser-Zugriff:** `scanner.ts` (Kamera und `BarcodeDetector`), `photo.ts` (Foto verkleinern), `hooks.ts` (Adresse und Tageswechsel)
 
 Stile stehen in `src/styles.css`.
@@ -149,6 +152,13 @@ Stile stehen in `src/styles.css`.
 - Knöpfe nur mit Symbol bekommen ein `aria-label`, das auch den Eintrag nennt („Bier löschen“). Fehler tragen `role="alert"`.
 - Text hat mindestens 4,5:1 Kontrast, Tippflächen sind möglichst 48 px groß (Ausnahme: die Punktkette im Streak).
 - Zeilen müssen bei großer Schrift umbrechen: Breiten in `rem`, `flex-wrap`, und in Rastern `minmax(0, 1fr)`. Geprüft wird mit 200 % bei 360 px Breite.
+
+### Bedienungsanleitung
+
+Das Vite-Plugin `build/manual.ts` wandelt `docs/BEDIENUNGSANLEITUNG.md` in das Modul `virtual:manual` (Typ in `src/virtual-manual.d.ts`) um, das die App erst bei Bedarf lädt.
+
+- Es versteht Überschriften bis `###`, Absätze, Listen, Tabellen, Zitate, **Fett**, `Code` und Links. Anderes Markdown bricht den Build ab.
+- Wird eine Überschrift umbenannt, ändert sich ihr Anker. Ein Test meldet dann tote Verweise und „?“-Ziele in `src/ui/help.ts`.
 
 ## Sicherung und Import
 

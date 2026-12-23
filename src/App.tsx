@@ -9,6 +9,7 @@ import type { Profile } from "./domain/model";
 import { ActivitiesScreen } from "./ui/ActivitiesScreen";
 import { DashboardScreen } from "./ui/DashboardScreen";
 import { DayCheckScreen } from "./ui/DayCheckScreen";
+import { ManualScreen, WithHelp } from "./ui/Manual";
 import { MealsScreen } from "./ui/MealsScreen";
 import { Onboarding } from "./ui/Onboarding";
 import { ProfileScreen } from "./ui/ProfileScreen";
@@ -16,6 +17,7 @@ import { SettingsScreen } from "./ui/SettingsScreen";
 import { TargetScreen } from "./ui/TargetScreen";
 import { WeightScreen } from "./ui/WeightScreen";
 import { WeeksScreen } from "./ui/WeeksScreen";
+import { MANUAL_PATH, pageHelp } from "./ui/help";
 import { hrefTo, tabParams, usePageChange, useRoute } from "./ui/hooks";
 
 const TABS = [
@@ -33,6 +35,7 @@ const MORE = [
   { path: "mehr/profil", label: "Profil", render: (profile: Profile) => <ProfileScreen profile={profile} /> },
   { path: "mehr/zielmarke", label: "Zielmarke", render: (profile: Profile) => <TargetScreen profile={profile} /> },
   { path: "mehr/einstellungen", label: "Einstellungen", render: () => <SettingsScreen /> },
+  { path: MANUAL_PATH, label: "Anleitung", render: () => <ManualScreen home={{ href: "#/mehr", label: "Mehr" }} /> },
 ];
 const PAGES = [
   { path: "tagescheck", label: "Tagescheck", render: () => <DayCheckScreen /> },
@@ -66,10 +69,16 @@ export function App() {
           </div>
         )}
       </header>
-      {profile === null && <Onboarding />}
+      {profile === null && <Start />}
       {profile && <Home profile={profile} />}
     </div>
   );
+}
+
+/** Ohne Profil gibt es nur den Erststart und die Anleitung. */
+function Start() {
+  if (useRoute().path !== MANUAL_PATH) return <Onboarding />;
+  return <main className="content"><ManualScreen home={{ href: "#/", label: "Erster Start" }} /></main>;
 }
 
 function Home({ profile }: { profile: Profile }) {
@@ -78,13 +87,16 @@ function Home({ profile }: { profile: Profile }) {
   const page = PAGES.find((p) => p.path === path);
   const tabPage = TAB_PAGES[path];
   const title = tabPage ?? page?.label ?? tab.label;
+  const manual = path === MANUAL_PATH;
   const main = usePageChange(path, title);
   return (
     <>
       <main className="content" ref={main}>
-        {(page || tabPage) && <a className="back" href={hrefTo(tab.path, tabPage ? tabParams(params) : {})}>‹ {tab.label}</a>}
-        {/* Die Startseite nennt in der Überschrift die laufende Woche. */}
-        {(page || tab.path !== "") && <h1>{title}</h1>}
+        {(page || tabPage) && !manual && <a className="back" href={hrefTo(tab.path, tabPage ? tabParams(params) : {})}>‹ {tab.label}</a>}
+        {/* Die Startseite nennt in der Überschrift die laufende Woche, die Anleitung das Kapitel. */}
+        {(page || tab.path !== "") && !manual && (
+          <WithHelp key={path} about={title} section={pageHelp(path, params.get("reiter"))}><h1>{title}</h1></WithHelp>
+        )}
         {page ? page.render(profile) : <TabContent path={tab.path} profile={profile} subpage={tabPage && path.split("/")[1]} />}
       </main>
       <nav className="tabs" aria-label="Hauptnavigation">

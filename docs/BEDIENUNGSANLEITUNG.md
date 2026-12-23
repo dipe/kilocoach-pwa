@@ -124,13 +124,15 @@ Unten siehst du fünf Tabs:
 | **Mahlzeiten** | Essen und Getränke eintragen |
 | **Aktivitäten** | Sport, Bewegung und Schritte eintragen |
 | **Gewicht** | Messungen, Trend, Diagramm und Prognose |
-| **Mehr** | „Profil“, „Zielmarke“ und „Einstellungen“ |
+| **Mehr** | „Profil“, „Zielmarke“, „Einstellungen“ und diese „Anleitung“ |
 
 Gut zu wissen:
 
 - Ein Tipp auf einen Tab zeigt immer dessen erste Seite, bei „Mahlzeiten“ und „Aktivitäten“ mit dem heutigen Tag.
 - Auf Unterseiten führt der Link „‹“ oben links zurück.
 - Die Zurück-Geste führt Schritt für Schritt zur vorigen Seite.
+
+**Hilfe in der App:** Diese Anleitung findest du auch unter „Mehr“ → „Anleitung“, auch ohne Internet. Das **„?“** neben einer Überschrift öffnet den passenden Abschnitt in einem Fenster. Was du gerade eingibst, bleibt dabei erhalten.
 
 **Bedienungshilfen:** Die App lässt sich mit der Tastatur und mit Screenreadern bedienen und passt sich einer größeren Schrift an. Die Schriftgröße stellst du in Chrome unter „Einstellungen“ → „Bedienungshilfen“ ein.
 
@@ -625,6 +627,7 @@ Rückgängig machen lässt sich das nicht. Danach beginnt die App wieder mit dem
 | Lebensmittelsuche | Nur Wortanfänge | Auch Wortteile und Tippfehler |
 | Getränke-Katalog | Ohne reine Säfte und Milch | Mit Säften, Milch und Pflanzendrinks |
 | Zielgewicht im Diagramm | Nein | Gestrichelte Linie |
+| Anleitung | Eigenes Dokument | In der App, mit „?“ an den Überschriften |
 | Erinnerung an die Sicherung | Nein | Nach 14 Tagen |
 | Alle Daten löschen | Über die Android-Einstellungen | In den Einstellungen der App |
 

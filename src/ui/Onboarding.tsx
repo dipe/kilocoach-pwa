@@ -2,7 +2,8 @@ import { type FormEvent, useState } from "react";
 import { completeOnboarding } from "../data/profile";
 import { EMPTY_PROFILE_FORM, type ProfileField, evaluateProfileForm } from "../domain/profile";
 import { ProfileFormFields } from "./ProfileFormFields";
-import { useToday } from "./hooks";
+import { MANUAL_PATH } from "./help";
+import { hrefTo, useToday } from "./hooks";
 
 /** Nach dem Speichern wechselt App selbst zur Startseite, weil dann ein Profil existiert. */
 export function Onboarding() {
@@ -30,6 +31,7 @@ export function Onboarding() {
     <main className="content onboarding">
       <h1>Willkommen bei Kilocoach</h1>
       <p>Vier Angaben genügen. Daraus berechnet die App deinen Grundumsatz.</p>
+      <p><a href={hrefTo(MANUAL_PATH)}>Was die App macht und wie sie funktioniert: zur Anleitung</a></p>
       <form onSubmit={(e) => void submit(e)}>
         <ProfileFormFields form={form} errors={errors} touched={touched} today={today} disabled={saving} showWeight
           onChange={(field, next) => { setForm(next); setTouched(new Set(touched).add(field)); setFailed(false); }} />

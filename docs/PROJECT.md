@@ -43,6 +43,7 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 - Barcode über den `BarcodeDetector` des Browsers, kein ZXing. Danach Open Food Facts.
 - Foto-KI direkt aus dem Browser über OpenRouter oder Gemini, mit eigenem API-Key.
 - Hosting statisch, z. B. GitHub Pages. Der Build nutzt relative Pfade und läuft auch in einem Unterordner. Empfohlen ist eine eigene Subdomain, weil sich sonst alle Seiten der Domain den Browser-Speicher teilen. Die KI-Einstellungen weisen im Unterordner darauf hin.
+- Die Bedienungsanleitung in der App entsteht beim Bauen aus `docs/BEDIENUNGSANLEITUNG.md`. Es gibt nur diesen einen Text.
 
 **Datenschutz und Datenverlust**
 
@@ -69,6 +70,7 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 - Eingabe der Barcode-Nummer von Hand. Browser ohne `BarcodeDetector` (Firefox, Safari) bieten nur sie.
 - Tageswerte beim Antippen des Gewichtsdiagramms.
 - Zielgewicht als gestrichelte Linie im Gewichtsdiagramm. Liegt es so weit weg, dass die y-Achse mehr als doppelt so hoch würde, steht es nur in der Legende.
+- Bedienungsanleitung in der App unter „Mehr“ und über das „?“ an den Überschriften.
 - „Alle Daten löschen“ in den Einstellungen, einschließlich API-Keys und Sicherheits-Backups.
 - Fehler der Foto-KI nennen Status und Meldung des Anbieters. Der Key wird vor der Anzeige entfernt.
 - Lebensmittelsuche: Treffer auch mitten im Wort („Schorle“ findet „Birnensaftschorle“), getrennt oder zusammen geschrieben („Weizenmehl“ findet „Weizen Mehl“) und, wenn sonst nichts passt, trotz Tippfehlern. Wortanfänge stehen weiter vorn. Der automatische Abgleich der Foto-KI bleibt streng wie im Original, denn dort ist ein falscher Treffer schlimmer als keiner.
