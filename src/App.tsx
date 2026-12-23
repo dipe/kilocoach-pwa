@@ -27,7 +27,7 @@ const TABS = [
 ];
 
 /** Unterseiten, die ihr Tab selbst zeigt, damit dort der gewählte Tag erhalten bleibt. */
-const TAB_PAGES: Record<string, string> = { "mahlzeiten/getraenke": "Getränke verwalten", "aktivitaeten/typen": "Aktivitätstypen" };
+const TAB_PAGES: Record<string, string> = { "mahlzeiten/getraenke": "Getränke verwalten", "mahlzeiten/barcode": "Barcode scannen", "aktivitaeten/typen": "Aktivitätstypen" };
 /** Unterseiten von „Mehr“. */
 const MORE = [
   { path: "mehr/profil", label: "Profil", render: (profile: Profile) => <ProfileScreen profile={profile} /> },
@@ -81,7 +81,7 @@ function Home({ profile }: { profile: Profile }) {
         {(page || tabPage) && <a className="back" href={hrefTo(tab.path, tabPage ? params : {})}>‹ {tab.label}</a>}
         {/* Die Startseite nennt in der Überschrift die laufende Woche. */}
         {(page || tab.path !== "") && <h1>{tabPage ?? page?.label ?? tab.label}</h1>}
-        {page ? page.render(profile) : <TabContent path={tab.path} profile={profile} manage={tabPage !== undefined} />}
+        {page ? page.render(profile) : <TabContent path={tab.path} profile={profile} subpage={tabPage && path.split("/")[1]} />}
       </main>
       <nav className="tabs" aria-label="Hauptnavigation">
         {TABS.map((t) => (
@@ -92,12 +92,12 @@ function Home({ profile }: { profile: Profile }) {
   );
 }
 
-function TabContent({ path, profile, manage }: { path: string; profile: Profile; manage: boolean }) {
+function TabContent({ path, profile, subpage }: { path: string; profile: Profile; subpage: string | undefined }) {
   switch (path) {
     case "mahlzeiten":
-      return <MealsScreen manageDrinks={manage} />;
+      return <MealsScreen page={subpage} />;
     case "aktivitaeten":
-      return <ActivitiesScreen profile={profile} manageTypes={manage} />;
+      return <ActivitiesScreen profile={profile} manageTypes={subpage === "typen"} />;
     case "gewicht":
       return <WeightScreen />;
     case "mehr":

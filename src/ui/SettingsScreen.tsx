@@ -30,6 +30,10 @@ export function SettingsScreen() {
     <>
       <CalculationSection />
       <DataSection />
+      <section className="card stack">
+        <h2>Quellen</h2>
+        <p>Produktdaten: <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, Lizenz ODbL</p>
+      </section>
     </>
   );
 }

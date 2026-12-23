@@ -1,7 +1,7 @@
 // Mahlzeiten und Gerichte speichern, portiert aus AddManualIntake, RepeatIntake, AddDishToDay (core-domain) und SaveDish (feature-intake).
 
 import { type IntakeErrors, type IntakeInput, type Validated, dishOriginOf, validateIntake } from "../domain/intake";
-import type { Dish, IntakeEntry, MealComposition } from "../domain/model";
+import type { Dish, DishOrigin, IntakeEntry, MealComposition } from "../domain/model";
 import type { LogicalDate } from "../domain/time";
 import { type KilocoachDb, db } from "./db";
 
@@ -14,10 +14,10 @@ function checked(name: string, kcal: number): IntakeInput {
 }
 
 /** Trägt eine Mahlzeit für `date` ein; der Zeitstempel ist immer der Zeitpunkt der Eingabe. */
-export async function addManualIntake(date: LogicalDate, name: string, kcal: number, { database = db, now = Date.now() }: Context = {}): Promise<IntakeEntry> {
+export async function addManualIntake(date: LogicalDate, name: string, kcal: number, { source = "MANUAL", database = db, now = Date.now() }: Context & { source?: "MANUAL" | "BARCODE" } = {}): Promise<IntakeEntry> {
   const at = new Date(now).toISOString();
   const entry: IntakeEntry = {
-    id: crypto.randomUUID(), updatedAt: at, logicalDate: date, timestamp: at, ...checked(name, kcal), source: "MANUAL",
+    id: crypto.randomUUID(), updatedAt: at, logicalDate: date, timestamp: at, ...checked(name, kcal), source,
     dishId: null, drinkTypeId: null, liters: null, composition: null, drinkTaps: null,
   };
   await database.intake.add(entry);
@@ -68,12 +68,14 @@ interface DishOptions {
   id?: string;
   /** Eintrag, aus dem das neue Gericht entsteht: liefert Herkunft und Zutaten. */
   from?: IntakeEntry;
+  /** Herkunft ohne Eintrag, z. B. direkt aus der Produktkarte. */
+  origin?: DishOrigin;
 }
 const storable = (c: MealComposition | null | undefined) => (c?.editable && c.components.length > 0 ? c : null);
 
 /** Legt ein Gericht an oder ändert Name und kcal; schreibt nichts, wenn die Eingabe Fehler hat (auch bei doppeltem Namen). */
 export async function saveDish(
-  name: string, kcalText: string, { id, from }: DishOptions = {}, { database = db, now = Date.now() }: Context = {},
+  name: string, kcalText: string, { id, from, origin = "MANUAL" }: DishOptions = {}, { database = db, now = Date.now() }: Context = {},
 ): Promise<Validated<IntakeInput, IntakeErrors>> {
   const updatedAt = new Date(now).toISOString();
   return database.transaction("rw", database.dishes, async () => {
@@ -83,7 +85,7 @@ export async function saveDish(
     if (id === undefined) {
       await database.dishes.add({
         id: crypto.randomUUID(), updatedAt, ...result.input, lastUsedAt: null, composition: storable(from?.composition),
-        origin: from ? dishOriginOf(from.source) : "MANUAL", favorite: true,
+        origin: from ? dishOriginOf(from.source) : origin, favorite: true,
       });
     } else if ((await database.dishes.where("id").equals(id).modify({ ...result.input, updatedAt })) === 0) {
       throw new RangeError("Gericht nicht gefunden");

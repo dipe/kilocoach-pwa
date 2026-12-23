@@ -118,6 +118,41 @@ it("Gewicht: Diagramm mit Zeiträumen und Prognose", async () => {
   expect(await screen.findByText("Zielgewicht laut Trend erreicht")).toBeTruthy();
 });
 
+it("Barcode: Nummer eingeben, Produkt übernehmen, speichern", async () => {
+  const answers = [
+    new Response('{"status":0}', { status: 404 }),
+    new Response(JSON.stringify({ status: 1, product: { product_name_de: "Haselnusscreme", nutriments: { "energy-kcal_100g": 539 }, serving_quantity: 15 } })),
+  ];
+  const request = vi.fn(async () => answers.shift()!);
+  vi.stubGlobal("fetch", request);
+  await onboard();
+  fireEvent.click(screen.getByRole("link", { name: "Mahlzeiten" }));
+  fireEvent.click(await screen.findByRole("link", { name: "Barcode scannen" }));
+  // jsdom hat keinen BarcodeDetector: nur die Eingabe der Nummer.
+  expect(await screen.findByText(/^Dieser Browser kann Barcodes nicht/)).toBeTruthy();
+  expect(screen.getByText("Die Barcode-Nummer wird an Open Food Facts gesendet.")).toBeTruthy();
+  type("Barcode-Nummer", "123");
+  fireEvent.click(button("Produkt suchen"));
+  expect(screen.getByText("8 bis 14 Ziffern")).toBeTruthy();
+  expect(request).not.toHaveBeenCalled();
+  type("Barcode-Nummer", "4001234567890");
+  fireEvent.click(button("Produkt suchen"));
+  expect(await screen.findByText("Produkt nicht gefunden")).toBeTruthy();
+  expect(button("Manuell eintragen")).toBeTruthy();
+  fireEvent.click(button("Produkt suchen"));
+  expect(await screen.findByText("81 kcal")).toBeTruthy();
+  type("Menge in g", "0");
+  expect(button("Speichern").disabled).toBe(true);
+  type("Menge in g", "30");
+  fireEvent.click(button("Zur Gerichteliste"));
+  expect(await screen.findByText("Zur Gerichteliste hinzugefügt")).toBeTruthy();
+  fireEvent.click(button("Speichern"));
+  expect(await screen.findByText("Tagessumme: 162 kcal")).toBeTruthy();
+  expect(screen.getByRole("img", { name: "Per Barcode erfasst" })).toBeTruthy();
+  expect(await db.intake.toArray()).toMatchObject([{ name: "Haselnusscreme", kcal: 162, source: "BARCODE" }]);
+  vi.unstubAllGlobals();
+});
+
 it("Import: ungültige Datei wird abgelehnt, gültige erst nach der Vorschau übernommen", async () => {
   await onboard();
   const json = await exportJson();

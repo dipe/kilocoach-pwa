@@ -1,13 +1,14 @@
-// Mahlzeiten-Tab: Tag wählen, dann „Manuell“ (mit Tagesliste), „Liste“ (Gerichte) oder „Getränke“. Foto, Barcode und Zutaten-Editor folgen in Phase 6.
+// Mahlzeiten-Tab: Tag wählen, dann „Manuell“ (mit Tagesliste), „Liste“ (Gerichte) oder „Getränke“. Unterseiten: Getränke verwalten und Barcode. Foto und Zutaten-Editor folgen.
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { type FormEvent, useRef, useState } from "react";
 import { db } from "../data/db";
 import { addManualIntake, deleteIntake, editIntake, repeatIntake, restoreIntake, saveDish } from "../data/intake";
-import { formatKcal } from "../domain/format";
+import { formatDate, formatKcal } from "../domain/format";
 import { originOf, sumKcal, validateIntake } from "../domain/intake";
 import type { DishOrigin, IntakeEntry } from "../domain/model";
 import type { LogicalDate } from "../domain/time";
+import { BarcodeScreen } from "./BarcodeScreen";
 import { DayNavigator } from "./DayNavigator";
 import { Dialog } from "./Dialog";
 import { DishList } from "./DishList";
@@ -15,14 +16,14 @@ import { DrinksTab, useDrinkHistory } from "./DrinksTab";
 import { DrinkTypesScreen } from "./DrinkTypesScreen";
 import { MealFields, useAction, useMealForm } from "./MealForm";
 import { type Notice, Snackbar } from "./Snackbar";
-import { setRouteParam, useRoute, useSelectedDay } from "./hooks";
+import { hrefTo, replaceRoute, setRouteParam, useRoute, useSelectedDay } from "./hooks";
 import { Icon, OriginIcon } from "./icons";
 
 /** Reiter mit ihrem Wert in der Adresse. */
 const MODES = [{ key: null, label: "Manuell" }, { key: "liste", label: "Liste" }, { key: "getraenke", label: "Getränke" }];
 
-/** `manageDrinks` zeigt die Getränkeverwaltung; Tag und Reiter bleiben dabei erhalten. */
-export function MealsScreen({ manageDrinks }: { manageDrinks: boolean }) {
+/** `page` ist die offene Unterseite; Tag und Reiter bleiben dabei erhalten. */
+export function MealsScreen({ page }: { page: string | undefined }) {
   const day = useSelectedDay();
   const tab = useRoute().params.get("reiter");
   const mode = MODES.find((m) => m.key === tab) ?? MODES[0]!;
@@ -37,7 +38,16 @@ export function MealsScreen({ manageDrinks }: { manageDrinks: boolean }) {
     drinkTypes: await db.drinkTypes.toArray(),
   }, [date]);
   if (!day || !date || !data) return null;
-  if (manageDrinks) return <DrinkTypesScreen types={data.drinkTypes} />;
+  if (page === "getraenke") return <DrinkTypesScreen types={data.drinkTypes} />;
+  if (page === "barcode") {
+    return (
+      <>
+        <p className="muted">Eintrag für {formatDate(date)}</p>
+        <BarcodeScreen date={date} onNotice={setNotice} onDone={() => replaceRoute("mahlzeiten", { tag: date === day.today ? null : date })} />
+        <Snackbar notice={notice} onClose={() => setNotice(null)} />
+      </>
+    );
+  }
   // Beim Tageswechsel liefert die Abfrage kurz noch den vorigen Tag.
   const entries = data.date === date ? data.entries : [];
 
@@ -61,6 +71,7 @@ interface ManualProps { date: LogicalDate; entries: IntakeEntry[]; dishOrigins: 
 
 function ManualTab({ date, entries, dishOrigins, onNotice }: ManualProps) {
   const form = useMealForm();
+  const { params } = useRoute();
   const nameRef = useRef<HTMLInputElement>(null);
   const { run, error } = useAction();
   const [edit, setEdit] = useState<IntakeEntry | null>(null);
@@ -90,6 +101,7 @@ function ManualTab({ date, entries, dishOrigins, onNotice }: ManualProps) {
         {error}
         <button className="primary full" type="submit">Hinzufügen</button>
       </form>
+      <a className="button gap" href={hrefTo("mahlzeiten/barcode", params)}>Barcode scannen</a>
       <h2 className="sum">Tagessumme: {formatKcal(sumKcal(entries))}</h2>
       {entries.length === 0 ? <p>Noch nichts erfasst</p> : (
         <ul className="card list">

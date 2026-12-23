@@ -25,7 +25,7 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 - Bei Widersprüchen gilt der Code des Originals, nicht `docs/PROJECT.md` (stellenweise überholt, z. B. Radfahren, Health Connect).
 
 ## Phasen
-1. Machbarkeit auf dem Handy (Checkliste in README.md) — App läuft laut Nutzertest auf dem Handy; Kamera, `BarcodeDetector` und CORS der drei APIs ungeprüft
+1. Machbarkeit auf dem Handy (Checkliste in README.md) — App läuft laut Nutzertest auf dem Handy; Kamera, `BarcodeDetector` und CORS der beiden KI-Dienste ungeprüft
 2. Rechenkern `src/domain` — **fertig**, 25 Tests mit Erwartungswerten aus den Originaltests
 3. Daten `src/data` — **fertig**: Dexie-Schema, Seeds, persist, JSON-Backup (`backup.ts` Service, `backupFormat.ts` Lesen/Prüfen/Schreiben,
    `backupMerge.ts` Zusammenführen) mit portierten Originaltests. Mit einer echten Android-Sicherung noch ungetestet
@@ -46,11 +46,14 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
      zeigt die y-Achse rund 1 kg (im Original stimmte die Beschriftung bei einer einzelnen Messung wie 79,6 kg nicht); über ein Jahr trägt die x-Achse die Jahreszahl; Antippen zeigt die Tageswerte
    - `src/domain/weeks.ts` (Kategorien, Tageszellen, Fächer, Wochenkarten), `src/domain/streak.ts`, `src/domain/streakTexts.ts` (Texte unverändert aus dem Original),
      `src/ui/{WeekFan,StreakCard,WeeksScreen}.tsx`; Route `#/wochen`. Startseite und Wochenliste rechnen jedes Mal ab dem Starttag, auch mit gut drei Jahren Daten unter einer halben Sekunde
-6. Barcode und Foto-KI (größter Brocken; `feature-intake` im Original ~4.200 Zeilen) — offen
+6. Barcode — **fertig**; Zutaten-Editor mit BLS, Portionsgrößen und Foto-KI (größter Brocken) — offen
+   - `src/domain/product.ts` (Antwort auswerten, Produktkarte), `src/data/products.ts` (Abfrage), `src/ui/scanner.ts` (Kamera, `BarcodeDetector`), `src/ui/BarcodeScreen.tsx`; Route `#/mahlzeiten/barcode`.
+     Browser ohne `BarcodeDetector` (Firefox, Safari) bieten nur die Eingabe der Nummer. Zu lange Produktnamen werden auf 60 Zeichen gekürzt. „Quellen“ in den Einstellungen nennt Open Food Facts; BLS dort ergänzen.
+     CORS von Open Food Facts geprüft (erlaubt jede Herkunft). Scannen mit echter Kamera auf dem Handy noch nicht bestätigt
 7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
 
 ## Nächster Schritt
-Phase 6 (Barcode, Zutaten-Editor mit BLS, Foto-KI) oder Teile aus Phase 7 (CSV-Export). Vor dem Speichern eines API-Keys die gemeinsame Origin mit der Homepage klären (siehe oben).
+Phase 6 (Zutaten-Editor mit BLS, Foto-KI) oder Teile aus Phase 7 (CSV-Export). Vor dem Speichern eines API-Keys die gemeinsame Origin mit der Homepage klären (siehe oben).
 
 ## Nützliche Stellen im Original
 - Formeln/Regeln: `core-domain/src/main/kotlin/de/apps/kilocoach/domain/` (time, energy, weight, balance, forecast, activity)

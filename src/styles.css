@@ -73,7 +73,7 @@ dialog h2 { margin: 0 0 16px; font-size: 1.3rem; }
 button.danger { color: var(--error); }
 .snackbar {
   position: fixed; inset: auto 16px calc(env(safe-area-inset-bottom) + 68px); display: flex; align-items: center; justify-content: space-between;
-  padding: 4px 4px 4px 16px; border-radius: 12px; background: var(--fg); color: var(--bg);
+  min-height: 56px; padding: 4px 4px 4px 16px; border-radius: 12px; background: var(--fg); color: var(--bg);
 }
 .snackbar button { color: inherit; text-decoration: underline; }
 
@@ -220,3 +220,6 @@ input[type="range"] { display: block; width: 100%; min-height: 48px; margin: 0; 
 .keys { display: flex; justify-content: center; gap: 20px; margin: 8px 0 0; padding: 0; list-style: none; font-size: 0.85rem; }
 .keys li { display: flex; align-items: center; gap: 6px; }
 .keys svg { width: 16px; height: 10px; }
+
+.number { margin-top: 24px; }
+.scan { display: block; width: 100%; height: min(50dvh, 320px); border-radius: 12px; background: #000; object-fit: cover; }

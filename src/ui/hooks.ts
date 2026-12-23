@@ -41,6 +41,11 @@ export function setRouteParam(name: string, value: string | null) {
   const { path, params } = parseRoute(location.hash);
   if (value) params.set(name, value);
   else params.delete(name);
+  replaceRoute(path, params);
+}
+
+/** Wechselt den Bildschirm, ohne einen Schritt für die Zurück-Geste anzulegen. */
+export function replaceRoute(path: string, params: Parameters<typeof hrefTo>[1] = {}) {
   history.replaceState(null, "", hrefTo(path, params));
   window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
