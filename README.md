@@ -25,7 +25,7 @@ Für andere Hosts `BASE=/<pfad>/ npm run build` und `dist/` per HTTPS ausliefern
 | 2 | Rechenkern (`src/domain`) | ✔ Tag/Woche, Energie, Trend, Bilanz, Prognose, mit portierten Originaltests |
 | 3 | Daten (`src/data`) | ✔ Dexie-Schema, Seeds, dauerhafter Speicher, JSON-Backup |
 | 4 | MVP-Bildschirme | ✔ Startseite, Tagescheck, Onboarding, Profil, Zielmarke, Einstellungen, Gewicht, Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten und Backup |
-| 5 | Auswertung | Tagesringe, Wochenfächer, Streak und Wochenliste fertig; Gewichtsdiagramm und Prognose offen |
+| 5 | Auswertung | ✔ Tagesringe, Wochenfächer, Streak, Wochenliste, Gewichtsdiagramm und Prognose |
 | 6 | Barcode (`BarcodeDetector`) und Foto-KI | offen |
 | 7 | CSV, Feinschliff | offen |
 

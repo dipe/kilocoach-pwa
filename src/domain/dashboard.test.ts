@@ -1,9 +1,10 @@
 // Portiert aus OpenDaysNoticeTest, WeightReminderTest, DashboardUiStateTest und BalanceToneTest; dazu die Ringanteile.
 import { describe, expect, it } from "vitest";
 import type { DayStatus, DaySummary } from "./balance";
-import { balanceSweeps, balanceTone, dashboardState, daySweeps, openPastDays, weightDueDays } from "./dashboard";
+import { balanceSweeps, balanceTone, dashboardState, daySweeps, openPastDays } from "./dashboard";
 import { formatKcal } from "./format";
 import { type LogicalDate, minusDays, parseDate as d, plusDays } from "./time";
+import { weightReminderDueDays } from "./weight";
 
 const today = d("2026-06-10"); // Mittwoch
 const day = (date: LogicalDate, status: DayStatus = "OPEN", extra: Partial<DaySummary> = {}): DaySummary => {
@@ -29,11 +30,11 @@ describe("offene Vortage", () => {
 it("Gewichtshinweis ab 2 Tagen, ohne Messung zählt der Profiltag", () => {
   const now = d("2026-12-03");
   const created = d("2026-11-30");
-  expect(weightDueDays(d("2026-12-01"), now, created)).toBe(2);
-  expect(weightDueDays(d("2026-12-02"), now, created)).toBeNull();
-  expect(weightDueDays(now, now, created)).toBeNull();
-  expect(weightDueDays(null, now, created)).toBe(3);
-  expect(weightDueDays(null, created, created)).toBeNull();
+  expect(weightReminderDueDays(d("2026-12-01"), now, created)).toBe(2);
+  expect(weightReminderDueDays(d("2026-12-02"), now, created)).toBeNull();
+  expect(weightReminderDueDays(now, now, created)).toBeNull();
+  expect(weightReminderDueDays(null, now, created)).toBe(3);
+  expect(weightReminderDueDays(null, created, created)).toBeNull();
 });
 
 describe("Startseite", () => {

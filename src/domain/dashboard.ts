@@ -1,12 +1,11 @@
-// Regeln für Startseite und Tagescheck: Hinweise auf offene Tage und fehlendes Gewicht, Zustand der Startseite, Farbton der Bilanz, Ringanteile.
-// Portiert aus OpenDaysNotice, WeightReminder, DashboardUiState, BalanceTone, BalanceRing und DayRainbow.
+// Regeln für Startseite und Tagescheck: Hinweis auf offene Tage, Zustand der Startseite, Farbton der Bilanz, Ringanteile.
+// Portiert aus OpenDaysNotice, DashboardUiState, BalanceTone, BalanceRing und DayRainbow.
 
 import { type DaySummary, type WeekSummary, summarizeWeek } from "./balance";
-import { type LogicalDate, daysBetween, maxDate, minusDays, weekOf } from "./time";
+import { type LogicalDate, maxDate, minusDays, weekOf } from "./time";
 
 /** So viele Tage vor heute werden auf fehlende Einträge geprüft. */
 export const OPEN_DAYS_WINDOW = 7;
-export const WEIGHT_DUE_AFTER_DAYS = 2;
 /** Größere Defizite erscheinen grau statt grün: sie sind kein Erfolg. */
 const GOAL_MIN_BALANCE = -500;
 
@@ -14,12 +13,6 @@ const GOAL_MIN_BALANCE = -500;
 export function openPastDays(days: readonly DaySummary[], today: LogicalDate, startDate: LogicalDate): LogicalDate[] {
   const from = maxDate(minusDays(today, OPEN_DAYS_WINDOW), startDate);
   return [...new Set(days.filter((d) => d.status === "OPEN" && d.date >= from && d.date < today).map((d) => d.date))].sort();
-}
-
-/** Tage seit der letzten Messung, wenn der Hinweis fällig ist, sonst null; ohne Messung zählt der Profiltag. */
-export function weightDueDays(last: LogicalDate | null, today: LogicalDate, profileCreated: LogicalDate): number | null {
-  const days = daysBetween(last ?? profileCreated, today);
-  return days >= WEIGHT_DUE_AFTER_DAYS ? days : null;
 }
 
 export interface DashboardState {

@@ -37,17 +37,20 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
    - Aktivitäten: `src/domain/activity.ts`, `src/data/activity.ts`, `src/ui/ActivitiesScreen.tsx`, `src/ui/ActivityTypesScreen.tsx`
    - Zielmarke (Zieldefizit, Zielgewicht) und Einstellungen (Basisfaktor, Schritte-Sockel): `src/data/settings.ts`, `src/domain/settings.ts` (`deficitLimit`), `src/ui/TargetScreen.tsx`,
      `src/ui/SettingsScreen.tsx`. Änderungen gelten ab heute; der Sockel rechnet von Hand eingetragene Schritte von heute um (unter dem Sockel 0 Minuten, der Eintrag bleibt).
-     Das Zielgewicht wirkt sichtbar erst mit der Prognose. Aus dem Original fehlen Portionsgrößen und KI (Phase 6), Abend-Erinnerung und „Quellen“ (Phase 6, mit BLS)
+     Aus dem Original fehlen Portionsgrößen und KI (Phase 6), Abend-Erinnerung und „Quellen“ (Phase 6, mit BLS)
    - Noch nicht dabei: „Mit Zutaten“ und „Aus Katalog suchen“ (brauchen die BLS-Suche,
      Phase 6). Zutaten aus importierten Sicherungen bleiben beim Bearbeiten erhalten, sind aber nicht änderbar
-5. Auswertung: **Tagesringe, Wochenfächer, Streak und Wochenliste fertig**; offen: Gewichtsdiagramm, Prognose
+5. Auswertung — **fertig** (Tagesringe, Wochenfächer, Streak, Wochenliste, Gewichtsdiagramm, Prognose)
+   - Gewicht-Tab: `src/domain/chart.ts` (Zeiträume, Achsen, Datenreihen), `src/domain/forecast.ts` (Rechnung und Texte), `src/data/forecast.ts`, `src/ui/WeightChart.tsx` (SVG).
+     Bewusste Abweichungen vom Original: Prognosen über 100 Jahre gelten als nicht erreichbar (sonst ungültiges Datum bei einem Defizit nahe 0); bei weniger als 0,4 kg Spanne
+     zeigt die y-Achse rund 1 kg (im Original stimmte die Beschriftung bei einer einzelnen Messung wie 79,6 kg nicht); über ein Jahr trägt die x-Achse die Jahreszahl; Antippen zeigt die Tageswerte
    - `src/domain/weeks.ts` (Kategorien, Tageszellen, Fächer, Wochenkarten), `src/domain/streak.ts`, `src/domain/streakTexts.ts` (Texte unverändert aus dem Original),
      `src/ui/{WeekFan,StreakCard,WeeksScreen}.tsx`; Route `#/wochen`. Startseite und Wochenliste rechnen jedes Mal ab dem Starttag, auch mit gut drei Jahren Daten unter einer halben Sekunde
 6. Barcode und Foto-KI (größter Brocken; `feature-intake` im Original ~4.200 Zeilen) — offen
 7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
 
 ## Nächster Schritt
-Phase 5 abschließen: Gewichtsdiagramm (Original: `core-ui/.../chart`) und Prognose (Rechenteil: `src/domain/forecast.ts`) im Gewicht-Tab.
+Phase 6 (Barcode, Zutaten-Editor mit BLS, Foto-KI) oder Teile aus Phase 7 (CSV-Export). Vor dem Speichern eines API-Keys die gemeinsame Origin mit der Homepage klären (siehe oben).
 
 ## Nützliche Stellen im Original
 - Formeln/Regeln: `core-domain/src/main/kotlin/de/apps/kilocoach/domain/` (time, energy, weight, balance, forecast, activity)

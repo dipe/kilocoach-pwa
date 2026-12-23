@@ -95,6 +95,29 @@ it("Gewicht erfassen, bearbeiten, löschen und wiederherstellen", async () => {
   expect(await screen.findByText("78,2 kg")).toBeTruthy();
 });
 
+it("Gewicht: Diagramm mit Zeiträumen und Prognose", async () => {
+  await onboard();
+  fireEvent.click(screen.getByRole("link", { name: "Gewicht" }));
+  const chart = await screen.findByRole("img", { name: "Gewichtsdiagramm, Zeitraum 1 Woche, Trend 80,5 kg, 1 Messung im Zeitraum" });
+  fireEvent.keyDown(chart, { key: "ArrowLeft" });
+  expect(screen.getByText(/: Messung 80,5 kg, Trend 80,5 kg$/)).toBeTruthy();
+  expect(screen.getByRole("link", { name: "Zielgewicht festlegen" }).getAttribute("href")).toBe("#/mehr/zielmarke");
+
+  // Messung nach außerhalb der Woche verschieben: erst „Alles“ zeigt sie wieder.
+  const start = (await db.weights.toArray())[0]!;
+  await db.weights.put({ ...start, logicalDate: "2026-01-01" as never, timestamp: "2026-01-01T11:00:00.000Z" });
+  expect(await screen.findByText("Keine Messung in diesem Zeitraum")).toBeTruthy();
+  fireEvent.click(button("Alles"));
+  expect(screen.getByRole("img", { name: /Zeitraum Alles/ })).toBeTruthy();
+
+  const settings = (await db.kv.get("app"))!.value as object;
+  await db.kv.put({ key: "app", value: { ...settings, targetWeightKg: 75 } });
+  expect(await screen.findByText(/^Plan: Zielgewicht voraussichtlich am/)).toBeTruthy();
+  expect(screen.getByText("Aktueller Verlauf: zu wenig Daten, mindestens 7 abgeschlossene Tage")).toBeTruthy();
+  await db.kv.put({ key: "app", value: { ...settings, targetWeightKg: 81 } });
+  expect(await screen.findByText("Zielgewicht laut Trend erreicht")).toBeTruthy();
+});
+
 it("Import: ungültige Datei wird abgelehnt, gültige erst nach der Vorschau übernommen", async () => {
   await onboard();
   const json = await exportJson();

@@ -3,11 +3,12 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import { loadDaySummaries } from "../data/days";
 import { db, loadSettings } from "../data/db";
-import { balanceTone, dashboardState, type DashboardState, daySweeps, weightDueDays } from "../domain/dashboard";
+import { balanceTone, dashboardState, type DashboardState, daySweeps } from "../domain/dashboard";
 import { formatKcal } from "../domain/format";
 import type { Profile } from "../domain/model";
 import { streakCard } from "../domain/streak";
 import { mondayOf, weekNumberSinceStart } from "../domain/time";
+import { weightReminderDueDays } from "../domain/weight";
 import { type FanSegment, byDate, dayCells, fanSegments } from "../domain/weeks";
 import { BackupReminder } from "./BackupReminder";
 import { Ring } from "./Ring";
@@ -34,7 +35,7 @@ export function DashboardScreen({ profile }: { profile: Profile }) {
   const segments = state && fanSegments(
     dayCells(mondayOf(state.week.week), byDate(data.days), startDate, today), state.today.balance, state.nothingLogged, state.today.targetDeficit,
   );
-  const weightDays = weightDueDays(data.lastWeight, today, profile.createdDate);
+  const weightDays = weightReminderDueDays(data.lastWeight, today, profile.createdDate);
   return (
     <>
       <h1>{startDate ? `Woche ${weekNumberSinceStart(startDate, today)}` : "Start"}</h1>

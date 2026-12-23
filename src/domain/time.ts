@@ -28,6 +28,12 @@ function utcMsOf(d: LogicalDate): number {
 
 export const plusDays = (d: LogicalDate, n: number): LogicalDate => toDateString(utcMsOf(d) + n * DAY_MS);
 export const minusDays = (d: LogicalDate, n: number): LogicalDate => plusDays(d, -n);
+/** Kalendermonate zurück; fehlt der Tag im Zielmonat, gilt dessen letzter Tag (wie java.time). */
+export function minusMonths(d: LogicalDate, n: number): LogicalDate {
+  const [y, m, day] = d.split("-").map(Number) as [number, number, number];
+  const lastDay = new Date(Date.UTC(y, m - n, 0)).getUTCDate();
+  return toDateString(Date.UTC(y, m - 1 - n, Math.min(day, lastDay)));
+}
 /** Kalendertage von [from] bis [to] (negativ, wenn [to] davor liegt). */
 export const daysBetween = (from: LogicalDate, to: LogicalDate): number => Math.round((utcMsOf(to) - utcMsOf(from)) / DAY_MS);
 export const yearOf = (d: LogicalDate): number => +d.slice(0, 4);

@@ -1,9 +1,11 @@
-// Gewicht-Tab: Trend, Veränderung pro Woche, erfassen, bearbeiten, löschen mit „Rückgängig“. Diagramm und Prognose folgen in Phase 5.
+// Gewicht-Tab: Trend, Veränderung pro Woche, Diagramm, Prognose, erfassen, bearbeiten, löschen mit „Rückgängig“.
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { type FormEvent, useId, useState } from "react";
 import { db, loadSettings } from "../data/db";
+import { loadForecast } from "../data/forecast";
 import { addWeight, canDeleteWeight, deleteWeight, editWeight, restoreWeight } from "../data/weight";
+import { type ForecastState, forecastLines } from "../domain/forecast";
 import { formatDate, formatKg, formatOneDecimal, formatWeeklyChange, parseDecimalDe } from "../domain/format";
 import type { WeightMeasurement } from "../domain/model";
 import type { LogicalDate } from "../domain/time";
@@ -13,7 +15,8 @@ import {
 import { Dialog } from "./Dialog";
 import { NumberField } from "./NumberField";
 import { type Notice, Snackbar } from "./Snackbar";
-import { useToday } from "./hooks";
+import { WeightChart } from "./WeightChart";
+import { hrefTo, useToday } from "./hooks";
 import { Icon } from "./icons";
 
 export function WeightScreen() {
@@ -21,10 +24,14 @@ export function WeightScreen() {
   const [edit, setEdit] = useState<WeightMeasurement | "new" | null>(null);
   const [confirm, setConfirm] = useState<WeightMeasurement | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const data = useLiveQuery(async () => ({ weights: await db.weights.toArray(), startDate: (await loadSettings())?.startDate ?? null }));
+  const data = useLiveQuery(async () => ({
+    weights: await db.weights.toArray(),
+    startDate: (await loadSettings())?.startDate ?? null,
+    forecast: await loadForecast(today),
+  }), [today]);
 
   if (!data) return null;
-  const { weights, startDate } = data;
+  const { weights, startDate, forecast } = data;
   const trend = trendAt(today, trendSeries(weights));
   const rows = [...weights].sort((a, b) => (a.logicalDate + a.timestamp < b.logicalDate + b.timestamp ? 1 : -1));
 
@@ -32,6 +39,8 @@ export function WeightScreen() {
     <>
       <p className="big">Trend {trend === null ? "–" : formatKg(trend)}</p>
       <p className="sub muted">{formatWeeklyChange(weeklyChangeKg(today, weights))}</p>
+      {weights.length > 0 && <WeightChart weights={weights} today={today} />}
+      {weights.length > 0 && <ForecastCard state={forecast} />}
       <button className="primary full" onClick={() => setEdit("new")}>Gewicht erfassen</button>
       {rows.length === 0 ? <p>Noch keine Messung.</p> : (
         <ul className="card list">
@@ -58,6 +67,18 @@ export function WeightScreen() {
         onDeleted={(m) => setNotice({ text: "Messung gelöscht", undo: () => restoreWeight(m) })} />}
       <Snackbar notice={notice} onClose={() => setNotice(null)} />
     </>
+  );
+}
+
+function ForecastCard({ state }: { state: ForecastState }) {
+  if (state.kind === "NO_MEASUREMENT") return null;
+  return (
+    <section className="card stack">
+      <h2>Prognose</h2>
+      {state.kind === "NO_TARGET"
+        ? <p><a href={hrefTo("mehr/zielmarke")}>Zielgewicht festlegen</a>, um eine Prognose zu sehen.</p>
+        : forecastLines(state).map((line) => <p key={line}>{line}</p>)}
+    </section>
   );
 }
 
