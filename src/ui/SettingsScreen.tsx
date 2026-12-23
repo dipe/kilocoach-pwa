@@ -1,5 +1,5 @@
-// Einstellungen, bisher nur der Abschnitt „Daten“: Export, Import mit Vorschau und Sicherheits-Backups.
-// Portiert aus feature-profile/settings (DataSection, DataViewModel, ImportPreviewDialog). Import nie ohne Vorschau.
+// Einstellungen: Basisfaktor, Schritte-Sockel und „Daten“ mit Export, Import mit Vorschau und Sicherheits-Backups.
+// Portiert aus feature-profile/settings (SettingsScreen, HealthConnectSection, DataSection, DataViewModel, ImportPreviewDialog). Import nie ohne Vorschau.
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { type ReactNode, useRef, useState } from "react";
@@ -7,10 +7,17 @@ import {
   type BackupDataType, type BackupError, type BackupWarning, type ImportMode, type ImportPreview, type ImportResult, BackupImportError,
   exportJson, importBackup, lastExportAt, markExported, previewBackup,
 } from "../data/backup";
-import { db } from "../data/db";
-import { formatDate } from "../domain/format";
+import { db, loadSettings } from "../data/db";
+import { stepBaseFactor, stepStepBaseline } from "../data/settings";
+import { settingsAt } from "../domain/balance";
+import { BaseFactor, EnergyConstants } from "../domain/energy";
+import { formatDate, formatFactor, formatWhole } from "../domain/format";
+import { DEFAULT_SETTINGS } from "../domain/model";
+import { STEP_BASELINE_MAX, snapStepBaseline } from "../domain/settings";
 import { deviceZone, logicalDayOf } from "../domain/time";
 import { Dialog } from "./Dialog";
+import { Stepper } from "./Stepper";
+import { useToday } from "./hooks";
 
 type DialogState =
   | { kind: "preview"; text: string; preview: ImportPreview }
@@ -19,6 +26,48 @@ type DialogState =
   | { kind: "message"; text: string };
 
 export function SettingsScreen() {
+  return (
+    <>
+      <CalculationSection />
+      <DataSection />
+    </>
+  );
+}
+
+function CalculationSection() {
+  const today = useToday();
+  const data = useLiveQuery(async () => ({
+    period: settingsAt(today, await db.settingsPeriods.toArray()),
+    baseline: snapStepBaseline(((await loadSettings()) ?? DEFAULT_SETTINGS).stepBaseline),
+  }), [today]);
+  if (!data) return null;
+  const factor = data.period && BaseFactor.snap(data.period.baseFactor);
+  return (
+    <>
+      {factor !== null && (
+        <section className="card stack">
+          <h2>Basisfaktor</h2>
+          <Stepper label="Basisfaktor" value={formatFactor(factor)} canDecrease={factor > EnergyConstants.BASE_FACTOR_MIN}
+            canIncrease={factor < EnergyConstants.BASE_FACTOR_MAX} onStep={(direction) => stepBaseFactor(today, direction)} />
+          <p className="muted">
+            Dein Verbrauch im Alltag ohne Sport, als Vielfaches des Grundumsatzes. Ein höherer Wert heißt: Du bist im Alltag aktiver. Eine Änderung gilt ab heute.
+          </p>
+        </section>
+      )}
+      <section className="card stack">
+        <h2>Schritte-Sockel pro Tag</h2>
+        <Stepper label="Schritte-Sockel" value={formatWhole(data.baseline)} canDecrease={data.baseline > 0} canIncrease={data.baseline < STEP_BASELINE_MAX}
+          onStep={(direction) => stepStepBaseline(today, direction)} />
+        <p className="muted">
+          Schritte über dem Sockel zählen als „Gehen“ (100 Schritte = 1 Minute). Der Basisfaktor sollte einen Tag mit etwa so vielen Schritten abbilden.
+          Eine Änderung gilt ab heute.
+        </p>
+      </section>
+    </>
+  );
+}
+
+function DataSection() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [dialog, setDialog] = useState<DialogState | null>(null);

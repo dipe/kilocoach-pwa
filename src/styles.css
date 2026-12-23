@@ -159,3 +159,10 @@ ul.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size:
 .plain-rows { margin: 0 0 8px; padding-right: 16px; }
 a.row { text-decoration: none; }
 .status { margin: 24px 0 0; text-align: center; }
+
+.stack .field { margin: 0; }
+.stepper { display: flex; align-items: center; gap: 16px; }
+.stepper button { min-width: 64px; font-size: 1.3rem; }
+.stepper output { min-width: 4.5rem; font-size: 1.35rem; font-weight: 600; text-align: center; }
+input[type="range"] { display: block; width: 100%; min-height: 48px; margin: 0; accent-color: var(--accent); }
+.range { display: flex; justify-content: space-between; font-size: 0.85rem; }

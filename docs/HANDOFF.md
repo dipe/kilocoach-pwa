@@ -29,14 +29,16 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 2. Rechenkern `src/domain` — **fertig**, 25 Tests mit Erwartungswerten aus den Originaltests
 3. Daten `src/data` — **fertig**: Dexie-Schema, Seeds, persist, JSON-Backup (`backup.ts` Service, `backupFormat.ts` Lesen/Prüfen/Schreiben,
    `backupMerge.ts` Zusammenführen) mit portierten Originaltests. Mit einer echten Android-Sicherung noch ungetestet
-4. MVP-Bildschirme: **Startseite, Tagescheck, Onboarding/Profil, Gewicht, Backup-Oberfläche, Mahlzeiten und Aktivitäten fertig** (`src/ui`); offen: Einstellungen
+4. MVP-Bildschirme — **fertig** (`src/ui`): Startseite, Tagescheck, Onboarding/Profil, Zielmarke, Einstellungen mit Backup, Gewicht, Mahlzeiten, Aktivitäten
    - Navigation über URL-Hash mit Parametern: `#/mahlzeiten?tag=2026-12-20&reiter=getraenke` (`hrefTo`, `setRouteParam`, `useRoute` in `src/ui/hooks.ts`). Ohne `tag` gilt heute;
      Tag und Reiter überstehen Neuladen und Unterseiten, ein Tipp auf den Tab führt zurück zu heute
    - Startseite und Tagescheck: `src/domain/dashboard.ts` (Regeln, Ringanteile), `src/data/days.ts` (`loadDaySummaries`), `src/ui/DashboardScreen.tsx`, `src/ui/DayCheckScreen.tsx`, `src/ui/Ring.tsx`.
      Tagesringe sind schon dabei; Wochenfächer, Streak und Wochenliste fehlen (Phase 5), „Diese Woche“ ist deshalb noch nicht antippbar
    - Mahlzeiten: `src/domain/intake.ts` (Regeln), `src/data/intake.ts` (Einträge, Gerichte), `src/data/drinks.ts`, `src/ui/MealsScreen.tsx`.
    - Aktivitäten: `src/domain/activity.ts`, `src/data/activity.ts`, `src/ui/ActivitiesScreen.tsx`, `src/ui/ActivityTypesScreen.tsx`
-   - Einstellungen für Basisfaktor, Zieldefizit, Zielgewicht und Schritte-Sockel fehlen noch; bis dahin gelten die Werte aus dem Onboarding (bzw. Import) und Sockel 3000
+   - Zielmarke (Zieldefizit, Zielgewicht) und Einstellungen (Basisfaktor, Schritte-Sockel): `src/data/settings.ts`, `src/domain/settings.ts` (`deficitLimit`), `src/ui/TargetScreen.tsx`,
+     `src/ui/SettingsScreen.tsx`. Änderungen gelten ab heute; der Sockel rechnet von Hand eingetragene Schritte von heute um (unter dem Sockel 0 Minuten, der Eintrag bleibt).
+     Zieldefizit und Zielgewicht wirken sichtbar erst mit Prognose und Wochenauswertung. Aus dem Original fehlen Portionsgrößen und KI (Phase 6), Abend-Erinnerung und „Quellen“ (Phase 6, mit BLS)
    - Noch nicht dabei: „Mit Zutaten“ und „Aus Katalog suchen“ (brauchen die BLS-Suche,
      Phase 6). Zutaten aus importierten Sicherungen bleiben beim Bearbeiten erhalten, sind aber nicht änderbar
 5. Auswertung: Wochenfächer, Wochenliste, Gewichtsdiagramm, Prognose, Streak — offen
@@ -44,7 +46,7 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
 
 ## Nächster Schritt
-Phase 4 abschließen: Einstellungen für Basisfaktor, Zieldefizit, Zielgewicht und Schritte-Sockel. Danach Phase 5.
+Phase 5: Wochenfächer, Streak und Wochenliste, dann Gewichtsdiagramm und Prognose (Rechenteil: `src/domain/forecast.ts`).
 
 ## Nützliche Stellen im Original
 - Formeln/Regeln: `core-domain/src/main/kotlin/de/apps/kilocoach/domain/` (time, energy, weight, balance, forecast, activity)

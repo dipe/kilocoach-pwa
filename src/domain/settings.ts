@@ -1,4 +1,21 @@
-// Regeln für Einstellungswerte: Schritte-Sockel (D-96) und Uhrzeit der Abend-Erinnerung (D-79).
+// Regeln für Einstellungswerte: Obergrenze des Zieldefizits [E6], Schritte-Sockel (D-96) und Uhrzeit der Abend-Erinnerung (D-79).
+
+import type { DaySummary } from "./balance";
+import { type DeficitMax, EnergyConstants, maxDeficit } from "./energy";
+import { type LogicalDate, minusDays } from "./time";
+
+/**
+ * Obergrenze des Zieldefizits aus dem mittleren Verbrauch der abgeschlossenen Tage der letzten 14 Tage (mit heute);
+ * ohne solche Tage zählen Grundumsatz und Basisfaktor von heute. null ohne Tageswerte für heute.
+ */
+export function deficitLimit(days: readonly DaySummary[], today: LogicalDate): DeficitMax | null {
+  const current = days.find((d) => d.date === today);
+  if (!current) return null;
+  const from = minusDays(today, EnergyConstants.DEFICIT_HISTORY_DAYS - 1);
+  const closed = days.filter((d) => d.status === "CLOSED" && d.date >= from && d.date <= today);
+  const average = closed.length > 0 ? closed.reduce((sum, d) => sum + d.tdee, 0) / closed.length : null;
+  return maxDeficit(average, current.bmr, current.baseFactor);
+}
 
 export const STEP_BASELINE_MAX = 10_000;
 export const STEP_BASELINE_STEP = 500;

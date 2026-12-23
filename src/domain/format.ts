@@ -23,6 +23,9 @@ export function formatKcal(value: number, signed = false, unit = true): string {
 }
 
 const twoDecimals = new Intl.NumberFormat("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2, useGrouping: false });
+/** Basisfaktor mit zwei Nachkommastellen, z. B. „1,20“. */
+export const formatFactor = (value: number): string => twoDecimals.format(value);
+
 /** kg/Woche mit Vorzeichen, z. B. „−0,40 kg/Woche“; ohne Wert „–“. */
 export function formatWeeklyChange(kg: number | null): string {
   if (kg === null) return "–";

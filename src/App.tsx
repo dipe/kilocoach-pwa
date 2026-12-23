@@ -13,6 +13,7 @@ import { MealsScreen } from "./ui/MealsScreen";
 import { Onboarding } from "./ui/Onboarding";
 import { ProfileScreen } from "./ui/ProfileScreen";
 import { SettingsScreen } from "./ui/SettingsScreen";
+import { TargetScreen } from "./ui/TargetScreen";
 import { WeightScreen } from "./ui/WeightScreen";
 import { hrefTo, useRoute } from "./ui/hooks";
 
@@ -29,6 +30,7 @@ const TAB_PAGES: Record<string, string> = { "mahlzeiten/getraenke": "Getränke v
 /** Unterseiten von „Mehr“. */
 const MORE = [
   { path: "mehr/profil", label: "Profil", render: (profile: Profile) => <ProfileScreen profile={profile} /> },
+  { path: "mehr/zielmarke", label: "Zielmarke", render: (profile: Profile) => <TargetScreen profile={profile} /> },
   { path: "mehr/einstellungen", label: "Einstellungen", render: () => <SettingsScreen /> },
 ];
 const PAGES = [{ path: "tagescheck", label: "Tagescheck", render: () => <DayCheckScreen /> }, ...MORE];

@@ -291,3 +291,39 @@ it("Tag aus der Adresse: Grenzen, unlesbar gilt heute, Startseite führt zum äl
   location.hash = "#/tagescheck?tag=2020-01-01";
   await waitFor(() => expect(button("Voriger Tag").disabled).toBe(true));
 });
+
+it("Zielmarke und Einstellungen: Regler, Zielgewicht, Basisfaktor und Schritte-Sockel", async () => {
+  await onboard();
+  location.hash = "#/mehr/zielmarke";
+  expect(await screen.findByText("Zieldefizit: 300 kcal pro Tag")).toBeTruthy();
+  expect(screen.getByText("Erwarteter Verlust in 6 Monaten: ca. 7,1 kg (Schätzung)")).toBeTruthy();
+  const slider = screen.getByLabelText<HTMLInputElement>("Zieldefizit");
+  expect([slider.min, slider.max, slider.step]).toEqual(["100", "500", "25"]);
+  const deficit = async () => (await db.settingsPeriods.toArray()).map((p) => p.targetDeficitKcal);
+  // Ziehen ändert nur die Anzeige.
+  fireEvent.input(slider, { target: { value: "500" } });
+  expect(screen.getByText("Erwarteter Verlust in 6 Monaten: ca. 11,8 kg (Schätzung)")).toBeTruthy();
+  expect(await deficit()).toEqual([300]);
+  fireEvent.change(slider);
+  await waitFor(async () => expect(await deficit()).toEqual([500]));
+
+  const label = "Zielgewicht in kg (optional)";
+  type(label, "59,9");
+  fireEvent.click(button("Übernehmen"));
+  expect(screen.getByText("Bitte einen Wert ab 60,0 kg eingeben")).toBeTruthy();
+  type(label, "75");
+  fireEvent.click(button("Übernehmen"));
+  expect(await screen.findByText("Gespeichert")).toBeTruthy();
+  await waitFor(() => expect(screen.getByLabelText<HTMLInputElement>(label).value).toBe("75,0"));
+  type(label, "");
+  fireEvent.click(button("Übernehmen"));
+  expect(await screen.findByText("Kein Zielgewicht gesetzt")).toBeTruthy();
+
+  location.hash = "#/mehr/einstellungen";
+  expect(await screen.findByText("1,20")).toBeTruthy();
+  fireEvent.click(button("Basisfaktor erhöhen"));
+  fireEvent.click(button("Basisfaktor erhöhen"));
+  expect(await screen.findByText("1,30")).toBeTruthy();
+  fireEvent.click(button("Schritte-Sockel verringern"));
+  expect(await screen.findByText("2.500")).toBeTruthy();
+});
