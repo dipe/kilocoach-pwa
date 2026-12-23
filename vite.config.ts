@@ -2,9 +2,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 import { VitePWA } from "vite-plugin-pwa";
 
-// base: für GitHub Pages unter /<repo>/ per Umgebungsvariable setzen, z. B. BASE=/kilocoach-pwa/ npm run build
+// Relative Pfade: Derselbe Build läuft auf einer eigenen Domain und in einem Unterordner.
 export default defineConfig({
-  base: process.env.BASE ?? "/",
+  base: "./",
   plugins: [
     react(),
     VitePWA({

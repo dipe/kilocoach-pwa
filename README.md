@@ -15,7 +15,7 @@ npm run build     # Produktionsbuild nach dist/
 
 Fürs Handy: <https://dipe.github.io/kilocoach-pwa/> in Chrome öffnen und „App installieren“ wählen.
 Jeder Push auf `main` wird getestet und dort veröffentlicht (`.github/workflows/pages.yml`).
-Für andere Hosts `BASE=/<pfad>/ npm run build` und `dist/` per HTTPS ausliefern; Service Worker und Kamera brauchen HTTPS.
+Für andere Hosts `npm run build` und `dist/` per HTTPS ausliefern, auch in einem Unterordner; Service Worker und Kamera brauchen HTTPS.
 
 ## Stand
 

@@ -65,7 +65,8 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 Phase 7 (Feinschliff, Barrierefreiheit, Abend-Erinnerung). Rückmeldung zur Foto-KI mit echtem Key abwarten.
 
 ## Für später notiert (Entscheidungen des Nutzers)
-- Eigene Domain bzw. eigene Origin für die App: später. Bis dahin liegt der API-Key im Browser-Speicher der gemeinsamen Origin `dipe.de`; andere Seiten dort könnten ihn im selben Browser lesen.
+- Eigene Domain: Umzug nach `kilocoach.dipe.de` läuft (Dezember 2026). Der Build nutzt relative Pfade und läuft unter beiden Adressen. Es fehlen Custom Domain bei GitHub, CNAME auf `dipe.github.io` und HTTPS.
+  Der Browser-Speicher zieht nicht mit um: vorher JSON-Sicherung exportieren, danach importieren und API-Key neu eintragen. Bis dahin können andere Seiten unter `dipe.de` den Key lesen; danach den Hinweis in `src/ui/AiSection.tsx` anpassen.
 - Lebensmittelsuche verbessern: später. Bekannte Schwächen: nur Wortanfänge („Schorle“ findet „Fruchtsaftschorle“ nicht), keine Tippfehlertoleranz, reine Säfte und Milch fehlen im Getränke-Katalog.
 
 ## Nützliche Stellen im Original
