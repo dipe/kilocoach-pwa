@@ -57,10 +57,12 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
      Mit nachgestellten Antworten getestet; mit echtem Key noch nicht. Ob die voreingestellten Modelle taugen, muss sich zeigen
      Bewusste Abweichungen: Kamera startet nicht von selbst (der Browser verlangt ein Tippen); fehlender Key wird gleich gemeldet; der erste Key wählt ein Modell seines Anbieters;
      60 statt 30 Sekunden Wartezeit; OpenRouter-Fehler mit Status 200 werden erkannt; kein Gemini Nano
-7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
+7. CSV-Export — **fertig**; Barrierefreiheit, Feinschliff, optional Web Push (Abend-Erinnerung) — offen
+   - `src/domain/csv.ts` (Tabellen und ZIP ohne Bibliothek), `src/data/csvExport.ts`; Knopf in Einstellungen → Daten.
+     Bewusste Abweichung: Namen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein `'` vorangestellt, damit Excel sie nicht als Formel ausführt
 
 ## Nächster Schritt
-Phase 7 (CSV-Export, Feinschliff, Barrierefreiheit, Abend-Erinnerung). Rückmeldung zur Foto-KI mit echtem Key abwarten.
+Phase 7 (Feinschliff, Barrierefreiheit, Abend-Erinnerung). Rückmeldung zur Foto-KI mit echtem Key abwarten.
 
 ## Für später notiert (Entscheidungen des Nutzers)
 - Eigene Domain bzw. eigene Origin für die App: später. Bis dahin liegt der API-Key im Browser-Speicher der gemeinsamen Origin `dipe.de`; andere Seiten dort könnten ihn im selben Browser lesen.

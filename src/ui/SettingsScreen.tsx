@@ -7,6 +7,7 @@ import {
   type BackupDataType, type BackupError, type BackupWarning, type ImportMode, type ImportPreview, type ImportResult, BackupImportError,
   exportJson, importBackup, lastExportAt, markExported, previewBackup,
 } from "../data/backup";
+import { exportCsv } from "../data/csvExport";
 import { db, loadSettings } from "../data/db";
 import { stepBaseFactor, stepPortion, stepStepBaseline } from "../data/settings";
 import { settingsAt } from "../domain/balance";
@@ -127,6 +128,12 @@ function DataSection() {
     return { kind: "message", text: "Die Sicherung wurde erstellt. Du findest sie in deinen Downloads." };
   }, "Der Export ist fehlgeschlagen. Bitte noch einmal versuchen.");
 
+  const onExportCsv = () => run(async () => {
+    const now = Date.now();
+    download(`kilocoach-export-${logicalDayOf(now, deviceZone())}.zip`, await exportCsv({ now }), "application/zip");
+    return { kind: "message", text: "Die Tabellen wurden erstellt. Du findest sie als ZIP-Datei in deinen Downloads." };
+  }, "Der Export ist fehlgeschlagen. Bitte noch einmal versuchen.");
+
   const onFile = (file: File) => run(async () => {
     const text = await file.text();
     const preview = previewBackup(text);
@@ -156,6 +163,8 @@ function DataSection() {
             // Dieselbe Datei muss sich noch einmal wählen lassen.
             e.target.value = "";
           }} />
+        <button className="outlined" disabled={busy} onClick={() => void onExportCsv()}>Tabellen exportieren (CSV)</button>
+        <p className="muted">Tage, Mahlzeiten, Aktivitäten und Gewichte zum Auswerten in Excel und Co. Die Tabellen ersetzen keine Sicherung.</p>
       </section>
       {safetyBackups && safetyBackups.length > 0 && (
         <section className="card stack">
@@ -238,8 +247,8 @@ function Warnings({ warnings }: { warnings: BackupWarning[] }) {
   ));
 }
 
-function download(name: string, json: string) {
-  const url = URL.createObjectURL(new Blob([json], { type: "application/json" }));
+function download(name: string, content: string | Uint8Array<ArrayBuffer>, type = "application/json") {
+  const url = URL.createObjectURL(new Blob([content], { type }));
   const a = document.createElement("a");
   a.href = url;
   a.download = name;

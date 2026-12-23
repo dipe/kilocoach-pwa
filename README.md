@@ -27,7 +27,7 @@ Für andere Hosts `BASE=/<pfad>/ npm run build` und `dist/` per HTTPS ausliefern
 | 4 | MVP-Bildschirme | ✔ Startseite, Tagescheck, Onboarding, Profil, Zielmarke, Einstellungen, Gewicht, Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten und Backup |
 | 5 | Auswertung | ✔ Tagesringe, Wochenfächer, Streak, Wochenliste, Gewichtsdiagramm und Prognose |
 | 6 | Barcode (`BarcodeDetector`) und Foto-KI | ✔ Barcode, Zutaten mit BLS-Suche, Foto-KI (OpenRouter oder Gemini mit eigenem API-Key) |
-| 7 | CSV, Feinschliff | offen |
+| 7 | CSV, Feinschliff | CSV-Export fertig; Feinschliff offen |
 
 ## Checkliste Phase 1 (auf dem Android-Handy)
 
