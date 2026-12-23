@@ -99,6 +99,18 @@ describe("Gewichtsdiagramm", () => {
     expect(c.points.map((p) => p.kg)).toEqual([79, 80]);
     expect(c.trend).toEqual([{ date: today, trendKg: 79.5 }]);
   });
+
+  it.each([
+    ["im Bereich", 81, "INSIDE", [80, 80.5, 81, 81.5, 82]],
+    ["knapp darunter: Achse wächst mit", 78.2, "INSIDE", [78, 79, 80, 81, 82]],
+    ["genau doppelte Höhe", 78, "INSIDE", [78, 79, 80, 81, 82]],
+    ["zu weit unten: Achse bleibt", 70, "BELOW", [80, 80.5, 81, 81.5, 82]],
+    ["zu weit oben: Achse bleibt", 95, "ABOVE", [80, 80.5, 81, 81.5, 82]],
+  ])("Zielgewicht %s", (_, kg, place, yTicks) => {
+    const all = [m("2026-12-01", 82), m("2026-12-03", 80)];
+    expect(weightChart("1W", today, all, kg)).toMatchObject({ target: { kg, place }, yTicks });
+    expect(weightChart("1W", today, all)!.target).toBeNull();
+  });
 });
 
 describe("Texte der Prognose", () => {

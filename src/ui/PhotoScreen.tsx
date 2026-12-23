@@ -14,7 +14,7 @@ import type { Notice } from "./Snackbar";
 import { preparePhoto } from "./photo";
 
 type Failure = EstimateFailure | "UNREADABLE";
-type State = { kind: "idle" | "loading" } | { kind: "error"; failure: Failure } | { kind: "suggestion"; meal: Meal };
+type State = { kind: "idle" | "loading" } | { kind: "error"; failure: Failure; detail?: string | undefined } | { kind: "suggestion"; meal: Meal };
 
 const ERROR_TEXT: Record<Failure, string> = {
   NO_KEY: "Für die Schätzung fehlt ein gültiger API-Key. Hinterlege ihn in den Einstellungen unter „KI“ oder trage die Kalorien manuell ein.",
@@ -72,6 +72,7 @@ export function PhotoScreen({ date, onDone, onNotice }: { date: LogicalDate; onD
     <>
       {failure !== "UNREADABLE" && image}
       {failure && <p className="error" role="alert">{ERROR_TEXT[failure]}</p>}
+      {state.kind === "error" && state.detail && <p className="detail muted">Details: {state.detail}</p>}
       {!hasKey && !failure && <p>Für die Schätzung brauchst du einen eigenen API-Key für {Object.values(ai.hasKey).some(Boolean) ? PROVIDER_NAME[ai.active.provider] : "OpenRouter oder Google Gemini"}.</p>}
       {(!hasKey || failure === "NO_KEY" || failure === "UNAVAILABLE") && SETTINGS_LINK}
       {photo && failure !== "UNREADABLE" && hasKey && (
@@ -100,7 +101,7 @@ async function suggest(file: File, signal: AbortSignal): Promise<State> {
     return { kind: "error", failure: "UNREADABLE" };
   }
   const result = await estimatePhoto(jpeg, { signal });
-  if (result.kind === "FAILURE") return { kind: "error", failure: result.failure };
+  if (result.kind === "FAILURE") return { kind: "error", failure: result.failure, detail: result.detail };
   // Ohne Nährwerttabelle gelten die Brennwerte der KI.
   return { kind: "suggestion", meal: mealFromEstimate(result.estimate, await loadFoods().catch(() => [])) };
 }

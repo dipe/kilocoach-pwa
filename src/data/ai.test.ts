@@ -81,13 +81,36 @@ it("Fehlerarten", async () => {
   expect(await failure()).toBe("NETWORK");
 });
 
+it("Fehler nennen Status und Meldung des Anbieters, aber nie den Key", async () => {
+  await saveApiKey("OPENROUTER", "geheim-123", { database });
+  const detail = async (body: string, status = 200) => {
+    answer(body, status);
+    const r = await estimatePhoto("AQID", { database });
+    return r.kind === "FAILURE" ? r.detail : r.kind;
+  };
+  const error = (e: object) => JSON.stringify({ error: e });
+  expect(await detail("", 503)).toBe("Status 503");
+  expect(await detail("<html>Bad Gateway</html>", 502)).toBe("Status 502");
+  expect(await detail("upstream\n timeout", 504)).toBe("Status 504: upstream timeout");
+  expect(await detail(error({ code: 404, message: "No endpoints found" }), 404)).toBe("Status 404: No endpoints found");
+  expect(await detail(error({ code: 429, message: "Provider returned error", metadata: { raw: "rate-limited upstream" } })))
+    .toBe("Status 429: Provider returned error – rate-limited upstream");
+  expect(await detail(error({ message: "Key geheim-123 und sk-or-v1-abcdef123 und AIzaSyABCDEF ungültig" }), 401)).toBe("Status 401: Key ••• und ••• und ••• ungültig");
+  // Der Key darf auch dann nicht durchscheinen, wenn die Kürzung ihn träfe.
+  const long = (await detail(error({ message: "x".repeat(295) + "geheim-123" }), 500))!;
+  expect(long).toMatch(/^Status 500: x+••• …$|^Status 500: x+•••$/);
+  expect(await detail("null", 500)).toBe("Status 500");
+  expect(await detail(JSON.stringify({ choices: [{ finish_reason: "length", message: { content: "Das ist" } }] }))).toBe("Ende: length. Antwort: Das ist");
+  expect(await detail("{}")).toBeUndefined();
+});
+
 it("Zeitüberschreitung und Abbruch beenden die Anfrage", async () => {
   await saveApiKey("OPENROUTER", "k", { database });
   vi.stubGlobal("fetch", (_: string, init: RequestInit) => new Promise((_resolve, reject) => {
     if (init.signal!.aborted) reject(new Error("abgebrochen"));
     init.signal!.addEventListener("abort", () => reject(new Error("abgebrochen")));
   }));
-  expect(await estimatePhoto("AQID", { database, timeoutMs: 10 })).toEqual({ kind: "FAILURE", failure: "NETWORK" });
+  expect(await estimatePhoto("AQID", { database, timeoutMs: 10 })).toEqual({ kind: "FAILURE", failure: "NETWORK", detail: "Keine Antwort nach 0 Sekunden" });
   const own = new AbortController();
   setTimeout(() => own.abort(), 10);
   expect(await estimatePhoto("AQID", { database, signal: own.signal })).toEqual({ kind: "FAILURE", failure: "NETWORK" });

@@ -10,6 +10,8 @@ const EPS = 1e-9;
 const MAX_TICKS = 5;
 /** Schmalere Wertebereiche werden auf 1 kg aufgeweitet, damit Schwankungen von 100 g nicht wie Sprünge aussehen. */
 const MIN_SPAN_KG = 0.4;
+/** Für das Zielgewicht darf die y-Achse höchstens so viel höher werden, sonst wäre der Verlauf nur noch ein flacher Strich. */
+const MAX_TARGET_STRETCH = 2;
 
 /** Kleinster Wert aus {1, 2, 5}·10^k, der mindestens [raw] ist. */
 function niceStep(raw: number): number {
@@ -79,11 +81,14 @@ export interface WeightChart {
   yTicks: number[];
   xTicks: LogicalDate[];
   lastTrendKg: number;
+  /** Zielgewicht: als Linie im Bild oder, wenn es zu weit weg ist, darunter bzw. darüber. */
+  target: { kg: number; place: "INSIDE" | "BELOW" | "ABOVE" } | null;
 }
 
 /** Daten des Diagramms; null ohne Messung im Zeitraum. Der Trend rechnet immer über den ganzen Verlauf. */
 export function weightChart(
   range: ChartRange, today: LogicalDate, measurements: readonly Pick<WeightMeasurement, "logicalDate" | "timestamp" | "kg">[],
+  targetKg: number | null = null,
 ): WeightChart | null {
   const series = trendSeries(measurements);
   const start = rangeStart(range, today, series[0]?.date ?? null);
@@ -102,7 +107,16 @@ export function weightChart(
     lo = mid - 0.5;
     hi = mid + 0.5;
   }
-  return { start, today, points, trend, yTicks: niceTicks(lo, hi, MAX_TICKS), xTicks: dayTicks(start, today), lastTrendKg: trendAt(today, series)! };
+  if (targetKg !== null) {
+    const [withLo, withHi] = [Math.min(lo, targetKg), Math.max(hi, targetKg)];
+    if (withHi - withLo <= (hi - lo) * MAX_TARGET_STRETCH + EPS) [lo, hi] = [withLo, withHi];
+  }
+  const yTicks = niceTicks(lo, hi, MAX_TICKS);
+  const place = targetKg === null ? null : targetKg < yTicks[0]! - EPS ? "BELOW" : targetKg > yTicks.at(-1)! + EPS ? "ABOVE" : "INSIDE";
+  return {
+    start, today, points, trend, yTicks, xTicks: dayTicks(start, today), lastTrendKg: trendAt(today, series)!,
+    target: place && { kg: targetKg!, place },
+  };
 }
 
 /** Achsenbeschriftung in kg: eine Nachkommastelle nur bei Schritten unter 1 kg. */

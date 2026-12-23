@@ -24,14 +24,18 @@ export function WeightScreen() {
   const [edit, setEdit] = useState<WeightMeasurement | "new" | null>(null);
   const [confirm, setConfirm] = useState<WeightMeasurement | null>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
-  const data = useLiveQuery(async () => ({
-    weights: await db.weights.toArray(),
-    startDate: (await loadSettings())?.startDate ?? null,
-    forecast: await loadForecast(today),
-  }), [today]);
+  const data = useLiveQuery(async () => {
+    const settings = await loadSettings();
+    return {
+      weights: await db.weights.toArray(),
+      startDate: settings?.startDate ?? null,
+      targetKg: settings?.targetWeightKg ?? null,
+      forecast: await loadForecast(today),
+    };
+  }, [today]);
 
   if (!data) return null;
-  const { weights, startDate, forecast } = data;
+  const { weights, startDate, targetKg, forecast } = data;
   const trend = trendAt(today, trendSeries(weights));
   const rows = [...weights].sort((a, b) => (a.logicalDate + a.timestamp < b.logicalDate + b.timestamp ? 1 : -1));
 
@@ -39,7 +43,7 @@ export function WeightScreen() {
     <>
       <p className="big">Trend {trend === null ? "–" : formatKg(trend)}</p>
       <p className="sub muted">{formatWeeklyChange(weeklyChangeKg(today, weights))}</p>
-      {weights.length > 0 && <WeightChart weights={weights} today={today} />}
+      {weights.length > 0 && <WeightChart weights={weights} today={today} targetKg={targetKg} />}
       {weights.length > 0 && <ForecastCard state={forecast} />}
       <button className="primary full" onClick={() => setEdit("new")}>Gewicht erfassen</button>
       {rows.length === 0 ? <p>Noch keine Messung.</p> : (

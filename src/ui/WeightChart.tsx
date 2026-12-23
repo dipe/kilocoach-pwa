@@ -1,4 +1,4 @@
-// Gewichtsdiagramm: Einzelmessungen als Punkte, Trend als Linie, Zeitraum wählbar. Tippen, Zeigen oder Pfeiltasten zeigen die Werte eines Tages.
+// Gewichtsdiagramm: Einzelmessungen als Punkte, Trend als Linie, Zielgewicht gestrichelt, Zeitraum wählbar. Tippen, Zeigen oder Pfeiltasten zeigen die Werte eines Tages.
 
 import { type KeyboardEvent, type PointerEvent, useMemo, useState } from "react";
 import { CHART_RANGES, type ChartRange, type WeightChart as Chart, formatChartDay, formatChartKg, mapTo, safeRange, weightChart } from "../domain/chart";
@@ -16,10 +16,11 @@ const PLOT_W = W - LEFT - RIGHT;
 const PLOT_H = H - TOP - BOTTOM;
 /** Ab so vielen Messungen werden die Punkte kleiner gezeichnet. */
 const DENSE = 60;
+const TARGET_NOTE = { INSIDE: "", BELOW: " (weiter unten)", ABOVE: " (weiter oben)" };
 
-export function WeightChart({ weights, today }: { weights: WeightMeasurement[]; today: LogicalDate }) {
+export function WeightChart({ weights, today, targetKg }: { weights: WeightMeasurement[]; today: LogicalDate; targetKg: number | null }) {
   const [range, setRange] = useState<ChartRange>("1W");
-  const chart = useMemo(() => weightChart(range, today, weights), [range, today, weights]);
+  const chart = useMemo(() => weightChart(range, today, weights, targetKg), [range, today, weights, targetKg]);
   return (
     <>
       <div className="segments" role="group" aria-label="Zeitraum">
@@ -36,7 +37,7 @@ export function WeightChart({ weights, today }: { weights: WeightMeasurement[]; 
 }
 
 function Plot({ chart, rangeName }: { chart: Chart; rangeName: string }) {
-  const { start, today, points, trend, xTicks, yTicks } = chart;
+  const { start, today, points, trend, target, xTicks, yTicks } = chart;
   const [picked, setPicked] = useState<LogicalDate | null>(null);
   const span = daysBetween(start, today);
   const [x0, x1] = safeRange(0, span);
@@ -61,7 +62,7 @@ function Plot({ chart, rangeName }: { chart: Chart; rangeName: string }) {
     setPicked(trend[Math.min(Math.max(i, 0), trend.length - 1)]!.date);
   };
 
-  const label = `Gewichtsdiagramm, Zeitraum ${rangeName}, Trend ${formatKg(chart.lastTrendKg)}, ${points.length} ${points.length === 1 ? "Messung" : "Messungen"} im Zeitraum`;
+  const label = `Gewichtsdiagramm, Zeitraum ${rangeName}, Trend ${formatKg(chart.lastTrendKg)}, ${points.length} ${points.length === 1 ? "Messung" : "Messungen"} im Zeitraum${target ? `, Zielgewicht ${formatKg(target.kg)}` : ""}`;
   return (
     <>
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label} tabIndex={0} onKeyDown={onKeyDown}
@@ -73,6 +74,7 @@ function Plot({ chart, rangeName }: { chart: Chart; rangeName: string }) {
           </g>
         ))}
         {xTicks.map((d) => <text key={d} x={x(d)} y={H - 6} textAnchor="middle">{formatChartDay(d, span)}</text>)}
+        {target?.place === "INSIDE" && <line className="target" x1={LEFT} x2={W - RIGHT} y1={y(target.kg)} y2={y(target.kg)} />}
         {selected && <line className="cross" x1={x(selected.date)} x2={x(selected.date)} y1={TOP} y2={TOP + PLOT_H} />}
         {points.map((p, i) => <circle key={i} className={dense ? "point dense" : "point"} cx={x(p.date)} cy={y(p.kg)} r={dense ? 2 : 4} />)}
         <polyline className="trend" points={trend.map((p) => `${x(p.date)},${y(p.trendKg)}`).join(" ")} />
@@ -85,6 +87,12 @@ function Plot({ chart, rangeName }: { chart: Chart; rangeName: string }) {
       <ul className="keys muted" aria-hidden="true">
         <li><svg viewBox="0 0 16 10"><circle className="point" cx="8" cy="5" r="4" /></svg>Messung</li>
         <li><svg viewBox="0 0 16 10"><line className="trend" x1="0" x2="16" y1="5" y2="5" /></svg>Trend</li>
+        {target && (
+          <li>
+            {target.place === "INSIDE" && <svg viewBox="0 0 16 10"><line className="target" x1="0" x2="16" y1="5" y2="5" /></svg>}
+            Ziel {formatKg(target.kg)}{TARGET_NOTE[target.place]}
+          </li>
+        )}
       </ul>
     </>
   );

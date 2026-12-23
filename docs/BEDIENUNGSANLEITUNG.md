@@ -315,6 +315,8 @@ Findet die App eine erkannte Zutat im BLS, nimmt sie dessen Kalorienwert. Sonst 
 | Das gewählte Modell ist nicht erreichbar. | In den Einstellungen unter „KI“ ein anderes Modell wählen. |
 | Foto nicht lesbar. | Ein anderes Foto wählen. |
 
+Darunter steht oft unter „Details“, was der Anbieter gemeldet hat, zum Beispiel „Status 429“ mit einer englischen Erklärung. Das hilft bei der Suche nach der Ursache. Dein API-Key steht dort nie.
+
 „Manuell eintragen“ führt jederzeit zurück zur normalen Eingabe.
 
 ### 6.5 „Barcode scannen“
@@ -438,6 +440,8 @@ Mehrere Messungen an einem Tag werden für den Trend gemittelt. Wiege dich am be
 ### 9.2 Diagramm
 
 **Punkte** sind deine Messungen, die **Linie** ist der Trend. Oben wählst du den Zeitraum: „1 W“, „2 W“, „4 W“, „3 M“ oder „Alles“. **Tippe in das Diagramm** oder ziehe mit dem Finger darüber, um Messung und Trend eines Tages zu sehen.
+
+Hast du ein Zielgewicht festgelegt, erscheint es als **gestrichelte Linie**. Ist es noch zu weit entfernt, steht es nur unter dem Diagramm, zum Beispiel „Ziel 75,0 kg (weiter unten)“. So bleibt dein Verlauf gut erkennbar.
 
 ### 9.3 Prognose
 
@@ -593,6 +597,16 @@ Ist die Datei fehlerhaft, steht dort „Datei nicht importierbar“ und es wird 
 
 Entpacke die ZIP-Datei und öffne die Tabellen in einem Tabellenprogramm. Sie sind zum Auswerten gedacht und lassen sich nicht wieder importieren.
 
+### 12.5 Alle Daten löschen
+
+Damit entfernst du alles, was Kilocoach in diesem Browser gespeichert hat: Profil, Einträge, Einstellungen, API-Keys und auch die Sicherheits-Backups. Das ist zum Beispiel sinnvoll, bevor du das Gerät weitergibst.
+
+1. Erstelle vorher eine Sicherung ([12.1](#121-sicherung-erstellen)), wenn du die Daten noch brauchst.
+2. Tippe unter „Mehr“ → „Einstellungen“ auf **„Alle Daten löschen“**.
+3. Setze das Häkchen bei **„Ja, alles endgültig löschen“** und tippe auf **„Löschen“**.
+
+Rückgängig machen lässt sich das nicht. Danach beginnt die App wieder mit dem ersten Start. Exportierte Dateien in deinen Downloads und Keys beim Anbieter bleiben bestehen.
+
 ---
 
 ## 13. Unterschiede zur Android-App
@@ -608,7 +622,9 @@ Entpacke die ZIP-Datei und öffne die Tabellen in einem Tabellenprogramm. Sie si
 | Barcode | Nur scannen | Scannen oder Nummer eintippen |
 | Lebensmittelsuche | Nur Wortanfänge | Auch Wortteile und Tippfehler |
 | Getränke-Katalog | Ohne reine Säfte und Milch | Mit Säften, Milch und Pflanzendrinks |
+| Zielgewicht im Diagramm | Nein | Gestrichelte Linie |
 | Erinnerung an die Sicherung | Nein | Nach 14 Tagen |
+| Alle Daten löschen | Über die Android-Einstellungen | In den Einstellungen der App |
 
 Formeln, Tageswechsel und Auswertung sind gleich.
 

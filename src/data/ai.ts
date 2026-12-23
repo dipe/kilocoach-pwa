@@ -55,7 +55,7 @@ export const deleteModel = (model: AiModel, context: Context = {}) => changeMode
 export const setActiveModel = (model: AiModel, context: Context = {}) => changeModels((s) => activateModel(s, model), context);
 
 export type EstimateFailure = "NO_KEY" | "NETWORK" | "RATE_LIMITED" | "INVALID_RESPONSE" | "UNAVAILABLE";
-export type EstimateResult = { kind: "SUCCESS"; estimate: MealEstimate } | { kind: "FAILURE"; failure: EstimateFailure };
+export type EstimateResult = { kind: "SUCCESS"; estimate: MealEstimate } | { kind: "FAILURE"; failure: EstimateFailure; /** Status und Meldung des Anbieters, nie der Key. */ detail?: string };
 
 /** Kostenlose Modelle brauchen oft länger als die 30 Sekunden des Originals. */
 const TIMEOUT_MS = 60_000;
@@ -86,6 +86,35 @@ function callFor({ provider, modelId }: AiModel, key: string, jpegBase64: string
   };
 }
 
+const DETAIL_MAX = 300;
+
+/** Meldung des Anbieters für die Anzeige: ohne Key, in einer Zeile, gekürzt. Auch andere Zeichenketten in Key-Form fallen weg. */
+function clean(text: string, key: string): string {
+  const line = text.replaceAll(key, "•••").replace(/\b(sk-|AIza)[\w-]{6,}/g, "•••").replace(/\s+/g, " ").trim();
+  return line.length > DETAIL_MAX ? `${line.slice(0, DETAIL_MAX)} …` : line;
+}
+
+/** „Status 429: …“ mit der Meldung aus der Antwort; HTML-Fehlerseiten bleiben weg. */
+function statusDetail(status: number, body: string, key: string): string {
+  let message: unknown;
+  try {
+    const error = JSON.parse(body)?.error;
+    // OpenRouter reicht die eigentliche Ursache des Modellanbieters in metadata.raw durch.
+    message = [error?.message, error?.metadata?.raw].filter((m) => typeof m === "string" && m).join(" – ");
+  } catch {
+    message = body.trimStart().startsWith("<") ? "" : body;
+  }
+  const text = clean(String(message), key);
+  return text ? `Status ${status}: ${text}` : `Status ${status}`;
+}
+
+/** Warum eine Antwort unbrauchbar war: Abbruchgrund des Modells und der Anfang seines Textes. */
+function answerDetail(response: any, answer: string, key: string): string | undefined {
+  const reason = response?.promptFeedback?.blockReason ?? response?.candidates?.[0]?.finishReason ?? response?.choices?.[0]?.finish_reason;
+  const parts = [typeof reason === "string" && `Ende: ${clean(reason, key)}`, answer.trim() && `Antwort: ${clean(answer, key)}`].filter(Boolean);
+  return parts.length ? parts.join(". ") : undefined;
+}
+
 function failureOf(status: number, body: string): EstimateFailure {
   if (status === 401 || status === 403 || (status === 400 && body.includes("API_KEY_INVALID"))) return "NO_KEY";
   return status === 429 ? "RATE_LIMITED" : "UNAVAILABLE";
@@ -95,14 +124,15 @@ function failureOf(status: number, body: string): EstimateFailure {
 export async function estimatePhoto(
   jpegBase64: string, { signal, timeoutMs = TIMEOUT_MS, database = db }: Context & { signal?: AbortSignal; timeoutMs?: number } = {},
 ): Promise<EstimateResult> {
-  const failed = (failure: EstimateFailure): EstimateResult => ({ kind: "FAILURE", failure });
+  const failed = (failure: EstimateFailure, detail?: string): EstimateResult => ({ kind: "FAILURE", failure, ...(detail && { detail }) });
   const { active } = await loadModels(database);
   const key = await readKey(active.provider, database);
   if (!key) return failed("NO_KEY");
   const call = callFor(active, key, jpegBase64);
   const controller = new AbortController();
   const abort = () => controller.abort();
-  const timer = setTimeout(abort, timeoutMs);
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; abort(); }, timeoutMs);
   signal?.addEventListener("abort", abort);
   if (signal?.aborted) abort();
   let status: number;
@@ -116,19 +146,23 @@ export async function estimatePhoto(
     status = response.status;
     text = await response.text();
   } catch {
-    return failed("NETWORK");
+    return failed("NETWORK", timedOut ? `Keine Antwort nach ${Math.round(timeoutMs / 1000)} Sekunden` : undefined);
   } finally {
     clearTimeout(timer);
     signal?.removeEventListener("abort", abort);
   }
-  if (status !== 200) return failed(failureOf(status, text));
+  if (status !== 200) return failed(failureOf(status, text), statusDetail(status, text, key));
+  let response: any;
+  let answer = "";
   try {
-    const response = JSON.parse(text);
+    response = JSON.parse(text);
     // OpenRouter meldet Fehler des Modells auch mit Status 200.
-    if (typeof response.error?.code === "number") return failed(failureOf(response.error.code, ""));
-    const estimate = parseEstimate(String(call.textOf(response) ?? ""));
-    return estimate ? { kind: "SUCCESS", estimate } : failed("INVALID_RESPONSE");
+    if (typeof response.error?.code === "number") return failed(failureOf(response.error.code, ""), statusDetail(response.error.code, text, key));
+    answer = String(call.textOf(response) ?? "");
+    const estimate = parseEstimate(answer);
+    if (estimate) return { kind: "SUCCESS", estimate };
   } catch {
-    return failed("INVALID_RESPONSE");
+    // Kein JSON oder ein unerwarteter Aufbau.
   }
+  return failed("INVALID_RESPONSE", answerDetail(response, answer, key));
 }

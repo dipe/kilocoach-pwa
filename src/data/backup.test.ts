@@ -8,9 +8,10 @@ import {
   type Profile, type SettingsPeriod, type WeightMeasurement, DEFAULT_SETTINGS,
 } from "../domain/model";
 import { parseDate } from "../domain/time";
-import { BackupImportError, type ImportMode, backupDueDays, exportJson, importBackup, previewBackup } from "./backup";
+import { BackupImportError, type ImportMode, backupDueDays, deleteAllData, exportJson, importBackup, previewBackup } from "./backup";
 import { type BackupMigrator, migrate } from "./backupFormat";
 import { KilocoachDb, loadSettings, saveSettings } from "./db";
+import { seedIfEmpty } from "./seed";
 
 const NOW = Date.parse("2025-07-01T12:00:00Z");
 const older = "06-01T00:00:00";
@@ -455,4 +456,15 @@ describe("Migrationskette", () => {
     expect(migrate({}, -1, [mealsToIntake])).toBeNull();
     expect(migrate({}, 0)).toBeNull();
   });
+});
+
+it("Alle Daten löschen: wie frisch installiert, auch ohne Keys und Sicherheits-Backups", async () => {
+  const d = device();
+  await seedFull(d);
+  await importBackup(await exportJson(d, NOW), "REPLACE", { database: d, now: NOW });
+  await d.kv.bulkPut([{ key: "openrouter_api_key", value: "geheim" }, { key: "lastExportAt", value: NOW }]);
+  const fresh = device();
+  await seedIfEmpty(fresh);
+  await deleteAllData(d);
+  for (const table of d.tables) expect(await table.toArray(), table.name).toEqual(await fresh.table(table.name).toArray());
 });

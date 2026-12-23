@@ -4,7 +4,7 @@ Ziel, Entscheidungen, Stand und Offenes. Wie der Code aufgebaut ist, steht in [A
 
 ## Ziel
 
-Die Android-App [Kilocoach](https://github.com/dgi-ct/kilocoach) (c't, MIT) als PWA nachbauen. Zielplattform ist vorerst nur **Chrome auf Android**.
+Die Android-App [Kilocoach](https://github.com/dgi-ct/kilocoach) (c't, MIT) als PWA nachbauen. Zielplattform ist vorerst nur **Chrome auf Android**. Später sollen **Firefox** und das **iPhone** dazukommen (siehe [Offen](#offen)).
 Kein Konto, kein eigener Server, Daten nur im Browser.
 
 ## Stand
@@ -67,6 +67,9 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 - Erinnerung an die Sicherung und Download der Sicherheits-Backups.
 - Eingabe der Barcode-Nummer von Hand. Browser ohne `BarcodeDetector` (Firefox, Safari) bieten nur sie.
 - Tageswerte beim Antippen des Gewichtsdiagramms.
+- Zielgewicht als gestrichelte Linie im Gewichtsdiagramm. Liegt es so weit weg, dass die y-Achse mehr als doppelt so hoch würde, steht es nur in der Legende.
+- „Alle Daten löschen“ in den Einstellungen, einschließlich API-Keys und Sicherheits-Backups.
+- Fehler der Foto-KI nennen Status und Meldung des Anbieters. Der Key wird vor der Anzeige entfernt.
 - Lebensmittelsuche: Treffer auch mitten im Wort („Schorle“ findet „Birnensaftschorle“), getrennt oder zusammen geschrieben („Weizenmehl“ findet „Weizen Mehl“) und, wenn sonst nichts passt, trotz Tippfehlern. Wortanfänge stehen weiter vorn. Der automatische Abgleich der Foto-KI bleibt streng wie im Original, denn dort ist ein falscher Treffer schlimmer als keiner.
 - Getränke-Katalog mit Säften, Nektaren, Milch und Pflanzendrinks. Das Original durchsucht nur die BLS-Gruppen N und P.
 
@@ -85,6 +88,7 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 ## Offen
 
 - **Barrierefreiheit und Feinschliff.**
+- **Firefox und iPhone als Ziele:** Beide haben keinen `BarcodeDetector`, für den Scan bräuchte es dort ZXing als Ersatz (rund 340 KB, nur bei Bedarf geladen). Fürs iPhone fehlt außerdem ein `apple-touch-icon`. Zu prüfen sind Installation, Kamera, Offline-Betrieb und auf dem iPhone vor allem, wie dauerhaft Safari die Daten behält.
 - **Abend-Erinnerung:** Sie bräuchte Web Push und damit einen Server. Vorschlag: weglassen.
 
 ## Nützliche Stellen im Original

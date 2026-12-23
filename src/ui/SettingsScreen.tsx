@@ -5,7 +5,7 @@ import { useLiveQuery } from "dexie-react-hooks";
 import { type ReactNode, useRef, useState } from "react";
 import {
   type BackupDataType, type BackupError, type BackupWarning, type ImportMode, type ImportPreview, type ImportResult, BackupImportError,
-  exportJson, importBackup, lastExportAt, markExported, previewBackup,
+  deleteAllData, exportJson, importBackup, lastExportAt, markExported, previewBackup,
 } from "../data/backup";
 import { exportCsv } from "../data/csvExport";
 import { db, loadSettings } from "../data/db";
@@ -26,7 +26,8 @@ type DialogState =
   | { kind: "preview"; text: string; preview: ImportPreview }
   | { kind: "result"; result: ImportResult }
   | { kind: "invalid"; errors: BackupError[] }
-  | { kind: "message"; text: string };
+  | { kind: "message"; text: string }
+  | { kind: "delete" };
 
 export function SettingsScreen() {
   return (
@@ -145,7 +146,22 @@ function DataSection() {
     "Der Import ist fehlgeschlagen. Bitte noch einmal versuchen.",
   );
 
+  const onDeleteAll = async () => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await deleteAllData();
+      // Ohne Profil zeigt die App den Erststart; danach soll sie auf der Startseite beginnen.
+      location.hash = "#/";
+    } catch {
+      setBusy(false);
+      setDialog({ kind: "message", text: "Das Löschen ist fehlgeschlagen. Es wurde nichts gelöscht." });
+    }
+  };
+
   const close = () => setDialog(null);
+  const lastText = last === null ? "Noch keine Sicherung exportiert."
+    : last === undefined ? undefined : `Letzte Sicherung: ${formatDate(logicalDayOf(last, deviceZone()))}`;
   return (
     <>
       <section className="card stack">
@@ -153,7 +169,7 @@ function DataSection() {
         <p className="muted">
           Deine Daten liegen nur in diesem Browser. Eine Sicherung schützt vor Verlust und lässt sich auch in die Android-App importieren.
         </p>
-        <p>{last === undefined ? "\u00a0" : last === null ? "Noch keine Sicherung exportiert." : `Letzte Sicherung: ${formatDate(logicalDayOf(last, deviceZone()))}`}</p>
+        <p>{lastText ?? "\u00a0"}</p>
         <button className="primary" disabled={busy} onClick={() => void onExport()}>Daten exportieren (JSON)</button>
         <button className="outlined" disabled={busy} onClick={() => fileInput.current?.click()}>Daten importieren</button>
         <input ref={fileInput} type="file" hidden aria-label="Sicherungsdatei" accept=".json,application/json,text/*,application/octet-stream"
@@ -175,6 +191,12 @@ function DataSection() {
           ))}
         </section>
       )}
+      <section className="card stack">
+        <h2>Alle Daten löschen</h2>
+        <p className="muted">Entfernt alles, was Kilocoach in diesem Browser gespeichert hat, zum Beispiel bevor du das Gerät weitergibst.</p>
+        <button className="outlined danger" disabled={busy} onClick={() => setDialog({ kind: "delete" })}>Alle Daten löschen</button>
+      </section>
+      {dialog?.kind === "delete" && <DeleteDialog lastText={lastText} busy={busy} onConfirm={() => void onDeleteAll()} onClose={close} />}
       {dialog?.kind === "preview" && (
         <PreviewDialog preview={dialog.preview} busy={busy} onConfirm={(mode) => void onImport(dialog.text, mode)} onClose={close} />
       )}
@@ -227,6 +249,24 @@ function PreviewDialog({ preview: p, busy, onConfirm, onClose }: { preview: Impo
       <div className="actions">
         <button onClick={onClose} disabled={busy}>Abbrechen</button>
         <button className="primary" disabled={busy} onClick={() => onConfirm(mode)}>Importieren</button>
+      </div>
+    </Dialog>
+  );
+}
+
+function DeleteDialog({ lastText, busy, onConfirm, onClose }: { lastText: string | undefined; busy: boolean; onConfirm: () => void; onClose: () => void }) {
+  const [sure, setSure] = useState(false);
+  return (
+    <Dialog title="Alle Daten löschen?" onClose={onClose}>
+      <p>Gelöscht werden Profil, Einträge, Gerichte, Messungen, Einstellungen, API-Keys und die Sicherheits-Backups. Das lässt sich nicht rückgängig machen.</p>
+      <p>{lastText} Nur mit einer exportierten Datei kannst du deine Daten zurückholen.</p>
+      <label className="check">
+        <input type="checkbox" checked={sure} disabled={busy} onChange={(e) => setSure(e.target.checked)} />
+        Ja, alles endgültig löschen
+      </label>
+      <div className="actions">
+        <button onClick={onClose} disabled={busy}>Abbrechen</button>
+        <button className="danger" disabled={busy || !sure} onClick={onConfirm}>Löschen</button>
       </div>
     </Dialog>
   );

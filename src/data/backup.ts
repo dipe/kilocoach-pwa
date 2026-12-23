@@ -8,6 +8,7 @@ import {
 } from "./backupFormat";
 import { type BackupDataType, type TypeResult, mergeAll, replaceAll } from "./backupMerge";
 import { type KilocoachDb, db, loadSettings, saveSettings } from "./db";
+import { seedIfEmpty } from "./seed";
 
 export type { BackupDataType, BackupError, BackupWarning, TypeResult };
 export type ImportMode = "REPLACE" | "MERGE";
@@ -90,6 +91,17 @@ export async function importBackup(text: string, mode: ImportMode, options: Impo
     if (mode === "REPLACE") await clearData(database);
     await write(database, outcome.write);
     return { perType: outcome.perType, warnings: outcome.warnings, safetyBackupName };
+  });
+}
+
+/**
+ * Löscht alles, was die App gespeichert hat, auch API-Keys, Modellliste und Sicherheits-Backups. Danach ist sie wie neu
+ * installiert, mit den Start-Getränken und -Aktivitäten. Gelingt es nicht ganz, bleibt alles stehen.
+ */
+export async function deleteAllData(database: KilocoachDb = db): Promise<void> {
+  await database.transaction("rw", database.tables, async () => {
+    for (const table of database.tables) await table.clear();
+    await seedIfEmpty(database);
   });
 }
 
