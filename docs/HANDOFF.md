@@ -18,14 +18,14 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 - Sicherheits-Backups vor einem Import liegen in IndexedDB (Tabelle `safetyBackups`, die neuesten 5), im selben Speicher wie die Daten:
   Sie helfen gegen einen falschen Import, nicht gegen gelöschte Browserdaten.
 - Backup-Erinnerung auf „Start“ nach 14 Tagen ohne Export und Download der Sicherheits-Backups: Ergänzungen gegenüber dem Original.
-- Hosting: GitHub Pages, erreichbar unter `dipe.de/kilocoach-pwa/`, weil die Benutzerseite des Kontos diese Domain nutzt. Die App teilt sich
-  damit den Browser-Speicher (Origin) mit der Homepage; vor dem Speichern eines API-Keys (Phase 6) noch einmal abwägen.
+- Hosting: GitHub Pages auf eigener Subdomain, Aufsetzen siehe README. Der Build nutzt relative Pfade und läuft auch in einem Unterordner; dort teilt sich die App den
+  Browser-Speicher (Origin) mit den anderen Seiten der Domain, und die KI-Einstellungen weisen darauf hin.
 - API-Key in `kv` nie unter dem Schlüssel `app` ablegen; nur dieser Eintrag wird gesichert.
 - Größtes Risiko Datenverlust: `navigator.storage.persist()` (eingebaut) und Backup-Erinnerung gehören ins MVP.
 - Bei Widersprüchen gilt der Code des Originals, nicht `docs/PROJECT.md` (stellenweise überholt, z. B. Radfahren, Health Connect).
 
 ## Phasen
-1. Machbarkeit auf dem Handy (Checkliste in README.md) — App läuft laut Nutzertest auf dem Handy; Kamera und `BarcodeDetector` bestätigt, CORS der beiden KI-Dienste geprüft (erlaubt)
+1. Machbarkeit auf dem Handy (Kontrolle siehe README, „Auf dem Handy“) — App läuft laut Nutzertest auf dem Handy; Kamera und `BarcodeDetector` bestätigt, CORS der beiden KI-Dienste geprüft (erlaubt)
 2. Rechenkern `src/domain` — **fertig**, 25 Tests mit Erwartungswerten aus den Originaltests
 3. Daten `src/data` — **fertig**: Dexie-Schema, Seeds, persist, JSON-Backup (`backup.ts` Service, `backupFormat.ts` Lesen/Prüfen/Schreiben,
    `backupMerge.ts` Zusammenführen) mit portierten Originaltests. Mit einer echten Android-Sicherung noch ungetestet
@@ -65,8 +65,6 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
 Phase 7 (Feinschliff, Barrierefreiheit, Abend-Erinnerung). Rückmeldung zur Foto-KI mit echtem Key abwarten.
 
 ## Für später notiert (Entscheidungen des Nutzers)
-- Eigene Domain: Umzug nach `kilocoach.dipe.de` läuft (Dezember 2026). Der Build nutzt relative Pfade und läuft unter beiden Adressen. Es fehlen Custom Domain bei GitHub, CNAME auf `dipe.github.io` und HTTPS.
-  Der Browser-Speicher zieht nicht mit um: vorher JSON-Sicherung exportieren, danach importieren und API-Key neu eintragen. Bis dahin können andere Seiten unter `dipe.de` den Key lesen; danach den Hinweis in `src/ui/AiSection.tsx` anpassen.
 - Lebensmittelsuche verbessern: später. Bekannte Schwächen: nur Wortanfänge („Schorle“ findet „Fruchtsaftschorle“ nicht), keine Tippfehlertoleranz, reine Säfte und Milch fehlen im Getränke-Katalog.
 
 ## Nützliche Stellen im Original

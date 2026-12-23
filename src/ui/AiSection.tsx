@@ -14,6 +14,9 @@ const KEY_PAGE: Record<AiProvider, { url: string; label: string }> = {
   GEMINI: { url: "https://aistudio.google.com/apikey", label: "Google AI Studio" },
 };
 
+/** In einem Unterordner teilt sich die App den Browser-Speicher mit den anderen Seiten der Domain. */
+const SHARED_ORIGIN = location.pathname.replace(/index\.html$/, "") !== "/";
+
 export function AiSection() {
   const ai = useLiveQuery(() => loadAiSettings());
   const [adding, setAdding] = useState(false);
@@ -24,8 +27,8 @@ export function AiSection() {
       <p className="muted">Schätzt Mahlzeiten aus einem Foto. Dafür brauchst du bei einem der beiden Anbieter einen eigenen API-Key.</p>
       {AI_PROVIDERS.map((p) => <KeyForm key={p} provider={p} hasKey={ai.hasKey[p]} />)}
       <p className="muted">
-        Der Key bleibt in diesem Browser und ist nicht in der Sicherung enthalten. Andere Seiten unter derselben Internetadresse könnten ihn lesen.
-        Lege deshalb einen eigenen Key nur für Kilocoach an, möglichst mit Ausgabenlimit.
+        Der Key bleibt in diesem Browser und ist nicht in der Sicherung enthalten. {SHARED_ORIGIN && "Andere Seiten unter derselben Domain könnten ihn lesen. "}
+        Lege am besten einen eigenen Key nur für Kilocoach an, möglichst mit Ausgabenlimit.
       </p>
       <ModelList ai={ai} />
       <button className="outlined" onClick={() => setAdding(true)}>Modell hinzufügen</button>

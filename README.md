@@ -4,24 +4,56 @@ Inoffizieller Port der Android-App [Kilocoach](https://github.com/dgi-ct/kilocoa
 im Wesentlichen mit [Claude Code](https://claude.com/claude-code) erstellt.
 Zielplattform vorerst: **Chrome auf Android**. Alle Daten bleiben im Browser (IndexedDB), es gibt kein Konto und keinen Server.
 
-## Loslegen
+## Selbst aufsetzen
+
+Die App besteht nur aus statischen Dateien. Du brauchst Git und [Node.js](https://nodejs.org) 24, für die Tests außerdem `unzip`.
+
+### Lokal ausprobieren
 
 ```bash
-npm install
-npm test          # Rechenkern und Datenbank
-npm run dev       # Entwicklungsserver
+git clone https://github.com/dipe/kilocoach-pwa.git
+cd kilocoach-pwa
+npm ci            # Abhängigkeiten installieren
+npm test          # Tests
+npm run dev       # Entwicklungsserver, meist http://localhost:5173
 npm run build     # Produktionsbuild nach dist/
+npm run preview   # den Build lokal ansehen, auch mit Service Worker
 ```
 
-Fürs Handy: <https://dipe.github.io/kilocoach-pwa/> in Chrome öffnen und „App installieren“ wählen.
-Jeder Push auf `main` wird getestet und dort veröffentlicht (`.github/workflows/pages.yml`).
-Für andere Hosts `npm run build` und `dist/` per HTTPS ausliefern, auch in einem Unterordner; Service Worker und Kamera brauchen HTTPS.
+### Mit GitHub Pages veröffentlichen
+
+1. Das Repo auf GitHub in dein Konto forken und den Fork statt des Originals klonen. Mit einem kostenlosen Konto muss er öffentlich sein.
+2. Im Fork unter **Settings → Pages → Build and deployment** als **Source** „GitHub Actions“ wählen.
+3. Unter **Actions** die Workflows einschalten; in Forks sind sie anfangs aus.
+4. Dort „Test und Veröffentlichung“ mit **Run workflow** starten. Danach testet und veröffentlicht jeder Push auf `main` von selbst (`.github/workflows/pages.yml`).
+
+Die App läuft dann unter `https://<dein-name>.github.io/kilocoach-pwa/`. Einzustellen ist nichts: Der Build nutzt relative Pfade und passt in jeden Unterordner.
+
+### Eigene Domain (empfohlen)
+
+Unter `github.io` teilen sich alle deine Pages-Projekte einen Browser-Speicher, auch den API-Key der Foto-KI. Eine eigene Subdomain trennt sie.
+
+1. Unter **Settings → Pages → Custom domain** die Subdomain eintragen, z. B. `kilocoach.example.org`.
+2. Beim DNS-Anbieter für sie einen `CNAME` auf `<dein-name>.github.io` anlegen.
+3. Sobald das Zertifikat da ist, **Enforce HTTPS** anhaken.
+
+Der Browser speichert Daten je Adresse. Wer die App schon benutzt, exportiert vor dem Wechsel eine Sicherung (Mehr → Einstellungen → Daten),
+importiert sie unter der neuen Adresse und trägt den API-Key neu ein.
+
+### Anderer Webserver
+
+`npm run build` ausführen und den Inhalt von `dist/` per HTTPS ausliefern. Ohne HTTPS funktionieren Installation, Offline-Betrieb und Kamera nicht.
+
+### Auf dem Handy
+
+Die Adresse in Chrome öffnen und im Menü „App installieren“ wählen. Zur Kontrolle: Die App startet im Flugmodus, zeigt keinen Speicher-Hinweis
+und kann einen Barcode scannen.
 
 ## Stand
 
 | Phase | Inhalt | Stand |
 |---|---|---|
-| 1 | Machbarkeit auf dem Gerät | Checkliste unten |
+| 1 | Machbarkeit auf dem Gerät | ✔ Installation und Barcode-Scan auf dem Handy bestätigt |
 | 2 | Rechenkern (`src/domain`) | ✔ Tag/Woche, Energie, Trend, Bilanz, Prognose, mit portierten Originaltests |
 | 3 | Daten (`src/data`) | ✔ Dexie-Schema, Seeds, dauerhafter Speicher, JSON-Backup |
 | 4 | MVP-Bildschirme | ✔ Startseite, Tagescheck, Onboarding, Profil, Zielmarke, Einstellungen, Gewicht, Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten und Backup |
@@ -29,20 +61,13 @@ Für andere Hosts `npm run build` und `dist/` per HTTPS ausliefern, auch in eine
 | 6 | Barcode (`BarcodeDetector`) und Foto-KI | ✔ Barcode, Zutaten mit BLS-Suche, Foto-KI (OpenRouter oder Gemini mit eigenem API-Key) |
 | 7 | CSV, Feinschliff | CSV-Export fertig; Feinschliff offen |
 
-## Checkliste Phase 1 (auf dem Android-Handy)
-
-- [ ] App installiert sich, startet offline (Flugmodus) und zeigt keinen Speicher-Hinweis
-- [ ] `BarcodeDetector` mit Format `ean_13` vorhanden
-- [ ] Kamera per `getUserMedia` (Rückkamera) und Foto per `<input type="file" capture>`
-- [ ] Browser-Aufrufe (CORS) an `openrouter.ai`, `generativelanguage.googleapis.com`, `world.openfoodfacts.org`
-
 ## Abweichungen vom Original
 
 - Tageswechsel, Formeln, Rundung und Datenmodell sind 1:1 übernommen; Backups (Schema 1) sind mit der Android-App austauschbar.
 - Kein Health Connect (Schritte werden von Hand eingetragen), kein Gemini Nano.
 - Abend-Erinnerung ist ohne Server nicht zuverlässig möglich (offen).
 - Der API-Key liegt im Browser-Speicher und ist schwächer geschützt als im Android-Keystore; die CSP in `index.html`
-  erlaubt nur die drei Dienste oben.
+  erlaubt nur Verbindungen zu OpenRouter, Google Gemini und Open Food Facts.
 
 ## Lizenzen
 
