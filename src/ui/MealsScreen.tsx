@@ -9,6 +9,7 @@ import { originOf, sumKcal, validateIntake } from "../domain/intake";
 import type { DishOrigin, IntakeEntry } from "../domain/model";
 import type { LogicalDate } from "../domain/time";
 import { BarcodeScreen } from "./BarcodeScreen";
+import { PhotoScreen } from "./PhotoScreen";
 import { DayNavigator } from "./DayNavigator";
 import { Dialog } from "./Dialog";
 import { DishList } from "./DishList";
@@ -41,11 +42,12 @@ export function MealsScreen({ page }: { page: string | undefined }) {
   }, [date]);
   if (!day || !date || !data) return null;
   if (page === "getraenke") return <DrinkTypesScreen types={data.drinkTypes} />;
-  if (page === "barcode") {
+  if (page === "barcode" || page === "foto") {
+    const Screen = page === "foto" ? PhotoScreen : BarcodeScreen;
     return (
       <>
         <p className="muted">Eintrag für {formatDate(date)}</p>
-        <BarcodeScreen date={date} onNotice={setNotice} onDone={() => replaceRoute("mahlzeiten", { tag: params.get("tag") })} />
+        <Screen date={date} onNotice={setNotice} onDone={() => replaceRoute("mahlzeiten", { tag: params.get("tag") })} />
         <Snackbar notice={notice} onClose={() => setNotice(null)} />
       </>
     );
@@ -114,6 +116,7 @@ function ManualTab({ date, entries, dishOrigins, onNotice }: ManualProps) {
         {error}
         <button className="primary full" type="submit">Hinzufügen</button>
       </form>
+      <a className="button full photo-link" href={page("foto")}>Foto schätzen</a>
       <div className="two gap">
         <a className="button" href={page("zutaten", { name: form.name.trim() })}>Mit Zutaten</a>
         <a className="button" href={page("barcode")}>Barcode scannen</a>

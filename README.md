@@ -26,7 +26,7 @@ Für andere Hosts `BASE=/<pfad>/ npm run build` und `dist/` per HTTPS ausliefern
 | 3 | Daten (`src/data`) | ✔ Dexie-Schema, Seeds, dauerhafter Speicher, JSON-Backup |
 | 4 | MVP-Bildschirme | ✔ Startseite, Tagescheck, Onboarding, Profil, Zielmarke, Einstellungen, Gewicht, Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten und Backup |
 | 5 | Auswertung | ✔ Tagesringe, Wochenfächer, Streak, Wochenliste, Gewichtsdiagramm und Prognose |
-| 6 | Barcode (`BarcodeDetector`) und Foto-KI | Barcode und Zutaten mit BLS-Suche fertig; Foto-KI offen |
+| 6 | Barcode (`BarcodeDetector`) und Foto-KI | ✔ Barcode, Zutaten mit BLS-Suche, Foto-KI (OpenRouter oder Gemini mit eigenem API-Key) |
 | 7 | CSV, Feinschliff | offen |
 
 ## Checkliste Phase 1 (auf dem Android-Handy)

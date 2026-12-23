@@ -37,14 +37,15 @@ const isContentWord = (word: string) => word.length > 2 && !/^\p{Nd}+$/u.test(wo
 
 /**
  * Treffer, bei denen jedes Suchwort am Anfang eines Wortes steht. Rangfolge: ganze Wörter vor Wortanfängen, Treffer weit vorn,
- * wenige Zusatzwörter, zubereitet vor roh, kurze Bezeichnung, Code. `groups` beschränkt auf BLS-Gruppen (erster Buchstabe des Codes).
+ * wenige Zusatzwörter, zubereitet vor roh, kurze Bezeichnung, Code. `groups` beschränkt auf BLS-Gruppen (erster Buchstabe des Codes),
+ * `strict` lässt Treffer weg, bei denen der Suchbegriff nur Beilage oder Teil eines anderen Lebensmittels ist.
  */
-export function searchFood(foods: readonly IndexedFood[], query: string, { limit = SEARCH_LIMIT, groups }: { limit?: number; groups?: string } = {}): IndexedFood[] {
+export function searchFood(foods: readonly IndexedFood[], query: string, { limit = SEARCH_LIMIT, groups, strict = false }: { limit?: number; groups?: string; strict?: boolean } = {}): IndexedFood[] {
   const q = wordsOf(normalizeFoodName(query));
   if (q.length === 0) return [];
   const starts = (word: string) => q.some((qw) => word.startsWith(qw));
   return foods
-    .filter((f) => (!groups || groups.includes(f.code[0] ?? " ")) && q.every((qw) => f.words.some((w) => w.startsWith(qw))))
+    .filter((f) => (!groups || groups.includes(f.code[0] ?? " ")) && q.every((qw) => f.words.some((w) => w.startsWith(qw))) && (!strict || isPlainMatch(q, f)))
     .map((food) => ({
       food,
       rank: [
@@ -62,3 +63,22 @@ export function searchFood(foods: readonly IndexedFood[], query: string, { limit
     .slice(0, limit)
     .map((r) => r.food);
 }
+
+/** Steht der Suchbegriff erst hinter einem dieser Wörter, ist er nur Beilage („Vollkornbrot mit Quark“). */
+const CONNECTORS = ["mit", "in", "auf", "und"];
+/** Ab so vielen Restbuchstaben gilt ein längeres Wort als anderes Lebensmittel („Vollmilch|pulver“). */
+const MAX_COMPOUND_REST = 6;
+
+function isPlainMatch(q: readonly string[], { name, words }: IndexedFood): boolean {
+  const connector = words.findIndex((w) => CONNECTORS.includes(w));
+  if (connector >= 0 && q.every((qw) => words.findIndex((w) => w.startsWith(qw)) > connector)) return false;
+  if (q.some((qw) => !words.some((w) => w.startsWith(qw) && w.length - qw.length < MAX_COMPOUND_REST))) return false;
+  // Bei „Haferflocken-Nussplätzchen“ müssen alle Teile zur Suche passen.
+  return name.split(/[\s,;()/]+/).filter((token) => token.includes("-")).every((token) => {
+    const hits = wordsOf(normalizeFoodName(token)).map((part) => q.some((qw) => part.startsWith(qw)));
+    return hits.every(Boolean) || !hits.some(Boolean);
+  });
+}
+
+/** Automatischer Abgleich für die KI-Schätzung (D-59): Ein falscher Treffer ist schlimmer als keiner. */
+export const bestMatch = (foods: readonly IndexedFood[], name: string): IndexedFood | null => searchFood(foods, name, { limit: 1, strict: true })[0] ?? null;

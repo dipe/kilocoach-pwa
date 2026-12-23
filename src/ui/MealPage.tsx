@@ -16,8 +16,8 @@ import type { Notice } from "./Snackbar";
 import { TextField } from "./TextField";
 import { Icon } from "./icons";
 
-/** Was die Seite zeigt: neue Mahlzeit, Eintrag, Kopie eines Eintrags, Gericht oder neues Gericht. */
-type Target = { kind: "new" } | { kind: "entry" | "copy"; entry: IntakeEntry } | { kind: "dish"; dish: Dish | null };
+/** Was die Seite zeigt: neue Mahlzeit, Vorschlag aus einem Foto, Eintrag, Kopie eines Eintrags, Gericht oder neues Gericht. */
+type Target = { kind: "new" | "photo" } | { kind: "entry" | "copy"; entry: IntakeEntry } | { kind: "dish"; dish: Dish | null };
 interface Draft { target: Target; meal: C.Meal; name: string; /** Von Hand eingegebene kcal; null = aus den Zutaten. */ kcalText: string | null; factors: C.PortionFactors }
 
 async function load(params: URLSearchParams): Promise<Draft | null> {
@@ -49,6 +49,15 @@ export function MealPage({ params, date, onDone, onNotice }: Props) {
     return () => { open = false; };
   }, []);
   return draft && <Editor draft={draft} setDraft={(change) => setDraft((d) => d && change(d))} date={date} onDone={onDone} onNotice={onNotice} />;
+}
+
+/** Vorschlag der KI zum Prüfen und Speichern. */
+export function NewMeal({ meal, ...props }: { meal: C.Meal; date: LogicalDate; onDone: () => void; onNotice: (n: Notice) => void }) {
+  const [draft, setDraft] = useState<Draft | null>(null);
+  useEffect(() => {
+    void loadSettings().then((s) => setDraft({ target: { kind: "photo" }, meal, name: meal.name, kcalText: null, factors: C.portionFactors(s ?? DEFAULT_SETTINGS) }));
+  }, []);
+  return draft && <Editor draft={draft} setDraft={(change) => setDraft((d) => d && change(d))} {...props} />;
 }
 
 const SOURCE_LABEL: Record<KcalSource, string> = { BLS: "BLS", AI: "KI-Schätzung", USER: "eigener Wert" };
@@ -98,13 +107,15 @@ function Editor({ draft, setDraft, date, onDone, onNotice }: EditorProps) {
         if (result.errors?.name === "DUPLICATE") return onNotice({ text: "Gibt es schon in der Gerichteliste" });
       } else if (target.kind === "entry") await editIntake(target.entry.id, input.name, input.kcal, { composition: composition() });
       else if (target.kind === "copy") await repeatIntake(target.entry, input.name, input.kcal, { composition: composition() });
+      // Ausgangsstand für Portion und „Zurücksetzen“ bleibt die Schätzung.
+      else if (target.kind === "photo") await addManualIntake(date, input.name, input.kcal, { source: "PHOTO_AI", composition: composition() });
       // Neuer Ausgangsstand, damit „klein/mittel/groß“ beim nächsten Öffnen etwas bewirkt.
       else await addManualIntake(date, input.name, input.kcal, { composition: C.toStored(C.rebaseMeal(meal)) });
       onDone();
     });
   };
   const addToDishes = (replace: boolean) => run(async () => {
-    const origin = target.kind === "entry" || target.kind === "copy" ? dishOriginOf(target.entry.source) : "MANUAL";
+    const origin = target.kind === "entry" || target.kind === "copy" ? dishOriginOf(target.entry.source) : target.kind === "photo" ? "PHOTO" : "MANUAL";
     const { errors: wrong } = await saveDish(name, text, { composition: C.toStored(C.rebaseMeal(meal)), origin, replace });
     setConfirm(wrong?.name === "DUPLICATE" ? "replace" : null);
     if (!wrong) onNotice({ text: replace ? "Gericht ersetzt" : "Zur Gerichteliste hinzugefügt" });
@@ -122,6 +133,7 @@ function Editor({ draft, setDraft, date, onDone, onNotice }: EditorProps) {
   return (
     <>
       <form onSubmit={save}>
+        {target.kind === "photo" && <p className="muted">Schätzung der KI. Prüfe vor allem die Mengen.</p>}
         <TextField label={target.kind === "dish" ? "Name des Gerichts" : "Name der Mahlzeit"} value={name} enterKeyHint="done" error={wrongName}
           onChange={(t) => setDraft((d) => ({ ...d, name: t }))} />
         {meal.editable ? (

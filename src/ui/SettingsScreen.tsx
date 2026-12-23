@@ -16,6 +16,7 @@ import { formatDate, formatFactor, formatWhole } from "../domain/format";
 import { DEFAULT_SETTINGS } from "../domain/model";
 import { STEP_BASELINE_MAX, snapStepBaseline } from "../domain/settings";
 import { deviceZone, logicalDayOf } from "../domain/time";
+import { AiSection } from "./AiSection";
 import { Dialog } from "./Dialog";
 import { Stepper } from "./Stepper";
 import { useToday } from "./hooks";
@@ -31,6 +32,7 @@ export function SettingsScreen() {
     <>
       <CalculationSection />
       <PortionSection />
+      <AiSection />
       <DataSection />
       <section className="card stack">
         <h2>Quellen</h2>

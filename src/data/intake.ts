@@ -17,7 +17,7 @@ function checked(name: string, kcal: number): IntakeInput {
 }
 
 /** Trägt eine Mahlzeit für `date` ein; der Zeitstempel ist immer der Zeitpunkt der Eingabe. */
-export async function addManualIntake(date: LogicalDate, name: string, kcal: number, { source = "MANUAL", composition, database = db, now = Date.now() }: Context & { source?: "MANUAL" | "BARCODE"; composition?: MealComposition } = {}): Promise<IntakeEntry> {
+export async function addManualIntake(date: LogicalDate, name: string, kcal: number, { source = "MANUAL", composition, database = db, now = Date.now() }: Context & { source?: "MANUAL" | "BARCODE" | "PHOTO_AI"; composition?: MealComposition } = {}): Promise<IntakeEntry> {
   const at = new Date(now).toISOString();
   const entry: IntakeEntry = {
     id: crypto.randomUUID(), updatedAt: at, logicalDate: date, timestamp: at, ...checked(name, kcal), source,
