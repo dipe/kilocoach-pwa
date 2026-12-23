@@ -4,6 +4,13 @@ Inoffizieller Port der Android-App [Kilocoach](https://github.com/dgi-ct/kilocoa
 im Wesentlichen mit [Claude Code](https://claude.com/claude-code) erstellt.
 Zielplattform vorerst: **Chrome auf Android**. Alle Daten bleiben im Browser (IndexedDB), es gibt kein Konto und keinen Server.
 
+## Dokumentation
+
+- [Bedienungsanleitung](docs/BEDIENUNGSANLEITUNG.md): die App im Alltag benutzen
+- [Projekt](docs/PROJECT.md): Ziel, Entscheidungen, Stand, Abweichungen vom Original und Offenes
+- [Architektur](docs/ARCHITECTURE.md): Aufbau, Datenmodell, Module, Tests und Veröffentlichung
+- [Der initiale Prompt](docs/PROMPT.md): womit das Projekt begann
+
 ## Selbst aufsetzen
 
 Die App besteht nur aus statischen Dateien. Du brauchst Git und [Node.js](https://nodejs.org) 24, für die Tests außerdem `unzip`.
@@ -49,25 +56,10 @@ importiert sie unter der neuen Adresse und trägt den API-Key neu ein.
 Die Adresse in Chrome öffnen und im Menü „App installieren“ wählen. Zur Kontrolle: Die App startet im Flugmodus, zeigt keinen Speicher-Hinweis
 und kann einen Barcode scannen.
 
-## Stand
-
-| Phase | Inhalt | Stand |
-|---|---|---|
-| 1 | Machbarkeit auf dem Gerät | ✔ Installation und Barcode-Scan auf dem Handy bestätigt |
-| 2 | Rechenkern (`src/domain`) | ✔ Tag/Woche, Energie, Trend, Bilanz, Prognose, mit portierten Originaltests |
-| 3 | Daten (`src/data`) | ✔ Dexie-Schema, Seeds, dauerhafter Speicher, JSON-Backup |
-| 4 | MVP-Bildschirme | ✔ Startseite, Tagescheck, Onboarding, Profil, Zielmarke, Einstellungen, Gewicht, Mahlzeiten (manuell, Gerichte, Getränke), Aktivitäten und Backup |
-| 5 | Auswertung | ✔ Tagesringe, Wochenfächer, Streak, Wochenliste, Gewichtsdiagramm und Prognose |
-| 6 | Barcode (`BarcodeDetector`) und Foto-KI | ✔ Barcode, Zutaten mit BLS-Suche, Foto-KI (OpenRouter oder Gemini mit eigenem API-Key) |
-| 7 | CSV, Feinschliff | CSV-Export fertig; Feinschliff offen |
-
 ## Abweichungen vom Original
 
-- Tageswechsel, Formeln, Rundung und Datenmodell sind 1:1 übernommen; Backups (Schema 1) sind mit der Android-App austauschbar.
-- Kein Health Connect (Schritte werden von Hand eingetragen), kein Gemini Nano.
-- Abend-Erinnerung ist ohne Server nicht zuverlässig möglich (offen).
-- Der API-Key liegt im Browser-Speicher und ist schwächer geschützt als im Android-Keystore; die CSP in `index.html`
-  erlaubt nur Verbindungen zu OpenRouter, Google Gemini und Open Food Facts.
+Formeln, Rundung, Tageswechsel und Datenmodell sind übernommen, Sicherungen haben dasselbe Format. Es fehlen Health Connect (Schritte trägt man von Hand ein),
+Gemini Nano und die Abend-Erinnerung. Der API-Key ist im Browser schwächer geschützt als im Android-Keystore. Alle Abweichungen stehen in [docs/PROJECT.md](docs/PROJECT.md#abweichungen-vom-original).
 
 ## Lizenzen
 

@@ -1,4 +1,4 @@
-// Einstellungen: Basisfaktor, Schritte-Sockel und „Daten“ mit Export, Import mit Vorschau und Sicherheits-Backups.
+// Einstellungen: Basisfaktor, Schritte-Sockel, Portionsgrößen, KI und „Daten“ mit Export (JSON, CSV), Import mit Vorschau und Sicherheits-Backups.
 // Portiert aus feature-profile/settings (SettingsScreen, HealthConnectSection, DataSection, DataViewModel, ImportPreviewDialog). Import nie ohne Vorschau.
 
 import { useLiveQuery } from "dexie-react-hooks";

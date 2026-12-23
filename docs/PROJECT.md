@@ -1,0 +1,97 @@
+# Projekt
+
+Ziel, Entscheidungen, Stand und Offenes. Wie der Code aufgebaut ist, steht in [ARCHITECTURE.md](ARCHITECTURE.md), die Bedienung in [BEDIENUNGSANLEITUNG.md](BEDIENUNGSANLEITUNG.md), das Aufsetzen in der [README](../README.md).
+
+## Ziel
+
+Die Android-App [Kilocoach](https://github.com/dgi-ct/kilocoach) (c't, MIT) als PWA nachbauen. Zielplattform ist vorerst nur **Chrome auf Android**.
+Kein Konto, kein eigener Server, Daten nur im Browser.
+
+## Stand
+
+| Phase | Inhalt | Stand |
+|---|---|---|
+| 1 | Machbarkeit auf dem Handy | Fertig: Installation, Kamera und Barcode-Scan auf dem Gerät bestätigt |
+| 2 | Rechenkern | Fertig, mit den Erwartungswerten der Originaltests |
+| 3 | Daten und JSON-Backup | Fertig |
+| 4 | Bildschirme zum Erfassen und Einstellen | Fertig |
+| 5 | Auswertung: Ringe, Wochenfächer, Streak, Wochenliste, Diagramm, Prognose | Fertig |
+| 6 | Barcode, Zutaten mit BLS-Suche, Getränke-Katalog, Foto-KI | Fertig |
+| 7 | CSV-Export | Fertig |
+| 7 | Barrierefreiheit und Feinschliff | Offen |
+
+**Noch nicht geprüft:**
+
+- Foto-KI mit einem echten API-Key, bisher nur mit nachgestellten Antworten. Ob die voreingestellten Modelle taugen, muss sich zeigen.
+- Austausch einer Sicherung mit der echten Android-App. Das Format ist mit den portierten Originaltests geprüft.
+- Öffnen der CSV-Tabellen in Excel.
+- Die Schritte für einen Fork in der README.
+
+## Entscheidungen
+
+**Umfang**
+
+- Formeln, Rundung (Kotlin `roundToInt` = `Math.round`), Tageswechsel 03:00 und Datenmodell kommen 1:1 aus dem Original.
+- Bei Widersprüchen gilt der **Code** des Originals, nicht dessen `docs/PROJECT.md`. Die ist stellenweise überholt, z. B. bei Radfahren und Health Connect.
+- Das JSON-Backup liest und schreibt das Format des Originals (Schema 1).
+- Start-Getränke und -Aktivitäten haben die festen UUIDs des Originals, damit ein Import keine Dubletten erzeugt.
+
+**Technik**
+
+- TypeScript, React, Vite, vite-plugin-pwa, Dexie (IndexedDB) und Vitest. Möglichst wenige Abhängigkeiten: Diagramme, Symbole, ZIP und Navigation sind selbst geschrieben.
+- Barcode über den `BarcodeDetector` des Browsers, kein ZXing. Danach Open Food Facts.
+- Foto-KI direkt aus dem Browser über OpenRouter oder Gemini, mit eigenem API-Key.
+- Hosting statisch, z. B. GitHub Pages. Der Build nutzt relative Pfade und läuft auch in einem Unterordner. Empfohlen ist eine eigene Subdomain, weil sich sonst alle Seiten der Domain den Browser-Speicher teilen. Die KI-Einstellungen weisen im Unterordner darauf hin.
+
+**Datenschutz und Datenverlust**
+
+- Das größte Risiko ist Datenverlust. Dagegen helfen dauerhafter Speicher (`navigator.storage.persist()`), die Sicherung und die Erinnerung daran nach 14 Tagen.
+- Sicherheits-Backups vor einem Import liegen im selben Speicher wie die Daten. Sie helfen gegen einen falschen Import, nicht gegen gelöschte Browserdaten.
+- API-Keys kommen nie in Sicherung, Adresse, Fehlermeldungen oder Konsole.
+- Eine strenge CSP und der Verzicht auf Fremdskripte schützen den Key, so gut es im Browser geht.
+
+**Schritte ohne Health Connect**
+
+- „Schritte eintragen“ legt je Tag einen Eintrag „Gehen“ mit `steps` und der Quelle `MANUAL` an. Die Minuten über dem Sockel rechnen wie im Original.
+- Die Android-App behandelt ihn nach einem Import als eigenen Eintrag und zählt ihre Schritte nicht zusätzlich. Importierte Health-Connect-Einträge bleiben hier nur schaltbar.
+
+## Abweichungen vom Original
+
+**Entfallen**
+
+- Health Connect und Gemini Nano.
+- Die Abend-Erinnerung um 22 Uhr. Ohne Server ist sie im Web nicht zuverlässig möglich. Ihre Einstellungen bleiben in der Sicherung erhalten.
+
+**Dazugekommen**
+
+- Erinnerung an die Sicherung und Download der Sicherheits-Backups.
+- Eingabe der Barcode-Nummer von Hand. Browser ohne `BarcodeDetector` (Firefox, Safari) bieten nur sie.
+- Tageswerte beim Antippen des Gewichtsdiagramms.
+
+**Anders gelöst**
+
+- *Navigation:* Die Mahlzeiten haben drei Reiter. Foto, Zutaten und Barcode sind Knöpfe unter „Manuell“ mit eigenen Seiten.
+- *Schritte-Sockel:* Eine Änderung rechnet von Hand eingetragene Schritte von heute um. Unter dem Sockel bleibt der Eintrag mit 0 Minuten stehen.
+- *Prognose:* Ziele in mehr als 100 Jahren gelten als nicht erreichbar. Sonst entsteht bei einem Defizit nahe 0 ein ungültiges Datum.
+- *Diagramm:* Bei weniger als 0,4 kg Spanne zeigt die y-Achse rund 1 kg. Im Original stimmte die Beschriftung bei einer einzelnen Messung nicht immer. Über ein Jahr trägt die x-Achse die Jahreszahl.
+- *Barcode:* Zu lange Produktnamen werden auf 60 Zeichen gekürzt.
+- *Zutaten:* Eine Seite statt getrennter Seiten für Vorschlag und Bearbeiten. Neue Mahlzeiten bekommen beim Speichern einen neuen Ausgangsstand, sonst wären Portion und „Zurücksetzen“ später wirkungslos. Die Suche ordnet alle Treffer statt nur der ersten 200.
+- *Foto-KI:* Die Kamera startet nicht von selbst, weil der Browser ein Tippen verlangt. Ein fehlender Key wird sofort gemeldet. Der erste Key wählt ein Modell seines Anbieters. Die Wartezeit beträgt 60 statt 30 Sekunden. OpenRouter-Fehler mit Status 200 werden erkannt.
+- *CSV:* Namen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein `'` vorangestellt, damit Excel sie nicht als Formel ausführt.
+
+## Offen
+
+- **Lebensmittelsuche verbessern** (vom Nutzer gewünscht). Bekannte Schwächen: Sie findet nur Wortanfänge („Schorle“ findet „Fruchtsaftschorle“ nicht) und verzeiht keine Tippfehler. Im Getränke-Katalog fehlen reine Säfte (BLS-Gruppen F, G) und Milch (M), weil er wie im Original nur die Gruppen N und P durchsucht.
+- **Barrierefreiheit und Feinschliff.**
+- **Gelöschter Typ „Gehen“:** Danach fehlt „Schritte eintragen“ dauerhaft, auch wenn man einen Typ gleichen Namens anlegt. Die Regel stammt aus dem Original.
+- **Abend-Erinnerung:** Sie bräuchte Web Push und damit einen Server. Vorschlag: weglassen.
+
+## Nützliche Stellen im Original
+
+- Formeln und Regeln: `core-domain/src/main/kotlin/de/apps/kilocoach/domain/`
+- Entscheidungen D-1, D-2 usw., auf die sich Kommentare im Code beziehen: `docs/DECISIONS.md`
+- Regeln in eckigen Klammern wie [E1], [T2] und [G5]: `docs/PROJECT.md`
+- Bedienung: `docs/ANLEITUNG-NUTZUNG.md`
+- Backup-Format: `core-data/.../backup/dto/BackupDto.kt`
+- KI-Aufrufe: `ai-estimation/src/main/kotlin/.../{GeminiEstimator,OpenRouterEstimator,ImagePreparer}.kt`
+- Nährwerttabelle: `core-data/src/main/assets/food/bls_4_0.tsv` (hier unter `public/`, CC BY 4.0, Quellenangabe nötig)

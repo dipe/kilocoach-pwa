@@ -1,4 +1,4 @@
-// Mahlzeiten-Tab: Tag wählen, dann „Manuell“ (mit Tagesliste), „Liste“ (Gerichte) oder „Getränke“. Unterseiten: Getränke verwalten, Barcode, Mahlzeit mit Zutaten. Foto-Schätzung folgt.
+// Mahlzeiten-Tab: Tag wählen, dann „Manuell“ (mit Tagesliste), „Liste“ (Gerichte) oder „Getränke“. Unterseiten: Getränke verwalten, Barcode, Foto, Mahlzeit mit Zutaten.
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { type FormEvent, useRef, useState } from "react";
