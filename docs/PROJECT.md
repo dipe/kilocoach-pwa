@@ -18,13 +18,14 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 | 5 | Auswertung: Ringe, Wochenfächer, Streak, Wochenliste, Diagramm, Prognose | Fertig |
 | 6 | Barcode, Zutaten mit BLS-Suche, Getränke-Katalog, Foto-KI | Fertig |
 | 7 | CSV-Export | Fertig |
-| 7 | Barrierefreiheit und Feinschliff | Offen |
+| 7 | Barrierefreiheit | Fertig: Tastatur, Beschriftungen, Kontraste und Schrift bis 200 % im Browser geprüft |
 
 **Noch nicht geprüft:**
 
 - Foto-KI mit einem echten API-Key, bisher nur mit nachgestellten Antworten. Ob die voreingestellten Modelle taugen, muss sich zeigen.
 - Austausch einer Sicherung mit der echten Android-App. Das Format ist mit den portierten Originaltests geprüft.
 - Öffnen der CSV-Tabellen in Excel.
+- Bedienung mit TalkBack und mit der Schriftvergrößerung von Android auf einem echten Gerät.
 - Die Schritte für einen Fork in der README.
 
 ## Entscheidungen
@@ -83,11 +84,11 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 - *Barcode:* Zu lange Produktnamen werden auf 60 Zeichen gekürzt.
 - *Zutaten:* Eine Seite statt getrennter Seiten für Vorschlag und Bearbeiten. Neue Mahlzeiten bekommen beim Speichern einen neuen Ausgangsstand, sonst wären Portion und „Zurücksetzen“ später wirkungslos. Die Suche ordnet alle Treffer statt nur der ersten 200.
 - *Foto-KI:* Die Kamera startet nicht von selbst, weil der Browser ein Tippen verlangt. Ein fehlender Key wird sofort gemeldet. Der erste Key wählt ein Modell seines Anbieters. Die Wartezeit beträgt 60 statt 30 Sekunden. OpenRouter-Fehler mit Status 200 werden erkannt.
+- *Farbe der Aktivität:* Im hellen Design ein dunkleres Blau, weil das des Originals auf Weiß zu wenig Kontrast hat.
 - *CSV:* Namen, die mit `=`, `+`, `-` oder `@` beginnen, bekommen ein `'` vorangestellt, damit Excel sie nicht als Formel ausführt.
 
 ## Offen
 
-- **Barrierefreiheit und Feinschliff.**
 - **Firefox und iPhone als Ziele:** Beide haben keinen `BarcodeDetector`, für den Scan bräuchte es dort ZXing als Ersatz (rund 340 KB, nur bei Bedarf geladen). Fürs iPhone fehlt außerdem ein `apple-touch-icon`. Zu prüfen sind Installation, Kamera, Offline-Betrieb und auf dem iPhone vor allem, wie dauerhaft Safari die Daten behält.
 - **Abend-Erinnerung:** Sie bräuchte Web Push und damit einen Server. Vorschlag: weglassen.
 

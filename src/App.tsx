@@ -16,7 +16,7 @@ import { SettingsScreen } from "./ui/SettingsScreen";
 import { TargetScreen } from "./ui/TargetScreen";
 import { WeightScreen } from "./ui/WeightScreen";
 import { WeeksScreen } from "./ui/WeeksScreen";
-import { hrefTo, tabParams, useRoute } from "./ui/hooks";
+import { hrefTo, tabParams, usePageChange, useRoute } from "./ui/hooks";
 
 const TABS = [
   { path: "", label: "Start" },
@@ -53,17 +53,19 @@ export function App() {
 
   return (
     <div className="app">
-      <header className="top">Kilocoach</header>
-      {needRefresh && (
-        <div className="banner">
-          Eine neue Version ist da. <button onClick={() => void updateServiceWorker(true)}>Neu laden</button>
-        </div>
-      )}
-      {persisted === false && (
-        <div className="banner warn">
-          Der Browser hat dauerhaften Speicher nicht zugesagt. Installiere die App und sichere regelmäßig (Mehr → Einstellungen).
-        </div>
-      )}
+      <header>
+        <div className="top">Kilocoach</div>
+        {needRefresh && (
+          <div className="banner" role="status">
+            Eine neue Version ist da. <button onClick={() => void updateServiceWorker(true)}>Neu laden</button>
+          </div>
+        )}
+        {persisted === false && (
+          <div className="banner warn">
+            Der Browser hat dauerhaften Speicher nicht zugesagt. Installiere die App und sichere regelmäßig (Mehr → Einstellungen).
+          </div>
+        )}
+      </header>
       {profile === null && <Onboarding />}
       {profile && <Home profile={profile} />}
     </div>
@@ -75,12 +77,14 @@ function Home({ profile }: { profile: Profile }) {
   const tab = TABS.find((t) => t.path === path.split("/")[0]) ?? TABS[0]!;
   const page = PAGES.find((p) => p.path === path);
   const tabPage = TAB_PAGES[path];
+  const title = tabPage ?? page?.label ?? tab.label;
+  const main = usePageChange(path, title);
   return (
     <>
-      <main className="content">
+      <main className="content" ref={main}>
         {(page || tabPage) && <a className="back" href={hrefTo(tab.path, tabPage ? tabParams(params) : {})}>‹ {tab.label}</a>}
         {/* Die Startseite nennt in der Überschrift die laufende Woche. */}
-        {(page || tab.path !== "") && <h1>{tabPage ?? page?.label ?? tab.label}</h1>}
+        {(page || tab.path !== "") && <h1>{title}</h1>}
         {page ? page.render(profile) : <TabContent path={tab.path} profile={profile} subpage={tabPage && path.split("/")[1]} />}
       </main>
       <nav className="tabs" aria-label="Hauptnavigation">

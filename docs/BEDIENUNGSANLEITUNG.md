@@ -132,6 +132,8 @@ Gut zu wissen:
 - Auf Unterseiten führt der Link „‹“ oben links zurück.
 - Die Zurück-Geste führt Schritt für Schritt zur vorigen Seite.
 
+**Bedienungshilfen:** Die App lässt sich mit der Tastatur und mit Screenreadern bedienen und passt sich einer größeren Schrift an. Die Schriftgröße stellst du in Chrome unter „Einstellungen“ → „Bedienungshilfen“ ein.
+
 **Die Datumszeile:** In „Mahlzeiten“, „Aktivitäten“ und im „Tagescheck“ steht oben das Datum. Mit den Pfeilen blätterst du tageweise, ein Tipp auf das Datum öffnet den Kalender. Möglich ist jeder Tag von deinem Starttag bis heute. Alles, was du einträgst, landet auf dem Tag, der dort steht. Daneben führt in „Mahlzeiten“ und „Aktivitäten“ der Link „Tagescheck“ zur Übersicht dieses Tages.
 
 ---

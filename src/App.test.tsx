@@ -12,8 +12,9 @@ vi.mock("virtual:pwa-register/react", () => ({
 }));
 
 beforeEach(async () => {
-  // jsdom kennt modale Dialoge nicht.
+  // jsdom kennt weder modale Dialoge noch Bildlauf.
   HTMLDialogElement.prototype.showModal = function () { this.open = true; };
+  window.scrollTo = () => {};
   location.hash = "";
   await Promise.all(db.tables.map((t) => t.clear()));
 });
@@ -450,4 +451,17 @@ it("Wochenauswertung und Streak nach einem Nachtrag", async () => {
   fireEvent.click(screen.getByRole("link", { name: /, ausgeglichen$/ }));
   expect(await screen.findByText("Zählt in der Auswertung")).toBeTruthy();
   expect(location.hash).toBe(`#/tagescheck?tag=${yesterday}`);
+});
+
+it("Seitenwechsel: Titel und Fokus auf der Überschrift; ein Dialog gibt den Fokus zurück", async () => {
+  await onboard();
+  expect(document.title).toBe("Start – Kilocoach");
+  fireEvent.click(screen.getByRole("link", { name: "Gewicht" }));
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByRole("heading", { name: "Gewicht" })));
+  expect(document.title).toBe("Gewicht – Kilocoach");
+  const add = await screen.findByRole("button", { name: "Gewicht erfassen" });
+  add.focus();
+  fireEvent.click(add);
+  fireEvent.click(await screen.findByRole("button", { name: "Abbrechen" }));
+  await waitFor(() => expect(document.activeElement).toBe(add));
 });

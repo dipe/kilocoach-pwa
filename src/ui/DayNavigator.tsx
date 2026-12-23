@@ -8,19 +8,21 @@ export function DayNavigator({ date, min, today, onChange, checkLink = false }: 
   const picker = useRef<HTMLInputElement>(null);
   return (
     <div className="day">
-      <button className="icon arrow" aria-label="Voriger Tag" disabled={min !== null && date <= min} onClick={() => onChange(minusDays(date, 1))}>‹</button>
-      <span className="grow">
-        <button aria-label={`Datum wählen, ${date === today ? "Heute, " : ""}${formatDate(date)}`} onClick={() => picker.current?.showPicker()}>
-          {date === today && "Heute, "}{formatDate(date)}
-        </button>
-        <input ref={picker} type="date" tabIndex={-1} aria-hidden="true" value={date} min={min ?? undefined} max={today}
-          onChange={(e) => {
-            // Leer (Kalender: „Löschen“) oder außerhalb der Grenzen bleibt der Tag, wie er ist.
-            const day = e.target.value as LogicalDate;
-            if (day && day <= today && (min === null || day >= min)) onChange(day);
-          }} />
-      </span>
-      <button className="icon arrow" aria-label="Nächster Tag" disabled={date >= today} onClick={() => onChange(plusDays(date, 1))}>›</button>
+      <div>
+        <button className="icon arrow" aria-label="Voriger Tag" disabled={min !== null && date <= min} onClick={() => onChange(minusDays(date, 1))}>‹</button>
+        <span className="grow">
+          <button aria-label={`Datum wählen, ${date === today ? "Heute, " : ""}${formatDate(date)}`} onClick={() => picker.current?.showPicker()}>
+            {date === today && "Heute, "}{formatDate(date)}
+          </button>
+          <input ref={picker} type="date" tabIndex={-1} aria-hidden="true" value={date} min={min ?? undefined} max={today}
+            onChange={(e) => {
+              // Leer (Kalender: „Löschen“) oder außerhalb der Grenzen bleibt der Tag, wie er ist.
+              const day = e.target.value as LogicalDate;
+              if (day && day <= today && (min === null || day >= min)) onChange(day);
+            }} />
+        </span>
+        <button className="icon arrow" aria-label="Nächster Tag" disabled={date >= today} onClick={() => onChange(plusDays(date, 1))}>›</button>
+      </div>
       {checkLink && <a href={hrefTo("tagescheck", { tag: date === today ? null : date })}>Tagescheck</a>}
     </div>
   );

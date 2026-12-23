@@ -1,5 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadSettings } from "../data/db";
 import { type LogicalDate, deviceZone, logicalDayOf, nextBoundary, parseDate } from "../domain/time";
 
@@ -44,13 +44,38 @@ export function setRouteParam(name: string, value: string | null) {
   const { path, params } = parseRoute(location.hash);
   if (value) params.set(name, value);
   else params.delete(name);
-  replaceRoute(path, params);
+  history.replaceState(history.state, "", hrefTo(path, params));
+  window.dispatchEvent(new HashChangeEvent("hashchange"));
 }
 
 /** Wechselt den Bildschirm, ohne einen Schritt für die Zurück-Geste anzulegen. */
 export function replaceRoute(path: string, params: Parameters<typeof hrefTo>[1] = {}) {
   history.replaceState(null, "", hrefTo(path, params));
   window.dispatchEvent(new HashChangeEvent("hashchange"));
+}
+
+/**
+ * Meldet einen Seitenwechsel wie bei echten Seiten: Titel des Fensters, Fokus auf die Überschrift (Screenreader lesen sie vor) und
+ * neue Seiten von oben. Beim Zurückgehen bleibt die Bildlaufposition, die der Browser wiederherstellt.
+ */
+export function usePageChange(path: string, title: string) {
+  const main = useRef<HTMLElement>(null);
+  const previous = useRef(path);
+  useEffect(() => {
+    document.title = `${title} – Kilocoach`;
+    const known = history.state?.seen === true;
+    if (!known) history.replaceState({ seen: true }, "");
+    if (previous.current === path) return;
+    previous.current = path;
+    if (!known) window.scrollTo(0, 0);
+    // Die Startseite hat ihre Überschrift erst, wenn die Daten geladen sind.
+    const target = main.current?.querySelector("h1") ?? main.current;
+    if (target) {
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+    }
+  }, [path, title]);
+  return main;
 }
 
 export function useRoute(): Route {

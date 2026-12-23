@@ -142,6 +142,14 @@ Schemaänderungen bekommen in `src/data/db.ts` eine neue `version(n)`. Bestehend
 
 Stile stehen in `src/styles.css`.
 
+**Barrierefreiheit**, bei neuen Seiten beachten:
+
+- `usePageChange` setzt beim Seitenwechsel den Fenstertitel und den Fokus auf die `h1`. Jede Seite braucht deshalb genau eine.
+- `Dialog` gibt den Fokus beim Schließen an den Auslöser zurück.
+- Knöpfe nur mit Symbol bekommen ein `aria-label`, das auch den Eintrag nennt („Bier löschen“). Fehler tragen `role="alert"`.
+- Text hat mindestens 4,5:1 Kontrast, Tippflächen sind möglichst 48 px groß (Ausnahme: die Punktkette im Streak).
+- Zeilen müssen bei großer Schrift umbrechen: Breiten in `rem`, `flex-wrap`, und in Rastern `minmax(0, 1fr)`. Geprüft wird mit 200 % bei 360 px Breite.
+
 ## Sicherung und Import
 
 - `backupFormat.ts` prüft eine Datei vollständig, bevor etwas geschrieben wird. Fehler verhindern den Import, Warnungen (z. B. Verweis auf ein fehlendes Gericht) nicht.

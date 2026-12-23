@@ -21,7 +21,7 @@ export function StreakCard({ days, previous, next, progress, chain, text, tended
       <ul className="chain">
         {chain.map(({ date, phase, kind }, i) => {
           const dot = <><span className={`dot ${phase === "past" && kind !== "open" ? `full ${cellTone(kind)}` : kind === "open" ? "open" : phase}`} />{WEEKDAYS_SHORT[i]}</>;
-          if (phase === "today") return <li key={date}><a href="#/tagescheck" aria-label="Heute, Tagescheck öffnen">{dot}</a></li>;
+          if (phase === "today") return <li key={date}><a href="#/tagescheck" aria-label={`${WEEKDAYS_LONG[i]}, heute, Tagescheck öffnen`}>{dot}</a></li>;
           if (phase !== "past") return <li key={date} aria-label={WEEKDAYS_LONG[i]}>{dot}</li>;
           return (
             <li key={date}>
