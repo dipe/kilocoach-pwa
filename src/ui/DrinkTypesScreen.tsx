@@ -5,7 +5,7 @@ import { deleteDrinkType, saveDrinkType, setDrinkTypeFavorite } from "../data/dr
 import {
   ALLOWED_ML, DEFAULT_ML, type DrinkTypeErrors, MAX_KCAL_PER_LITER, MAX_NAME_LENGTH, MIN_KCAL_PER_LITER, byName, formatMl,
 } from "../domain/intake";
-import { DRINK_GROUPS } from "../domain/food";
+import { isDrink } from "../domain/food";
 import type { DrinkType } from "../domain/model";
 import { Dialog } from "./Dialog";
 import { FoodSearch } from "./FoodDialog";
@@ -77,7 +77,7 @@ function DrinkTypeDialog({ type, onClose }: { type: DrinkType | null; onClose: (
   if (catalog !== null) {
     return (
       <Dialog key="catalog" title="Getränk im Katalog suchen" onClose={() => setCatalog(null)}>
-        <FoodSearch query={catalog} groups={DRINK_GROUPS} onQuery={setCatalog} onPick={(f) => {
+        <FoodSearch query={catalog} only={isDrink} onQuery={setCatalog} onPick={(f) => {
           // Ein Liter Getränk zählt als 1000 g.
           change({ name: f.name.slice(0, MAX_NAME_LENGTH).trim(), kcalText: String(Math.round(f.kcalPer100g * 10)) });
           setCatalog(null);

@@ -47,10 +47,11 @@ describe("Schritte", () => {
     "Eingabe %j → %s", (text, result) => expect(parseSteps(text)).toBe(result));
   it.each([[3000, 0], [3049, 0], [3050, 1], [8234, 52], [2000, 0]])("%d Schritte über Sockel 3000 = %d min", (steps, min) =>
     expect(stepsToMinutes(steps, 3000)).toBe(min));
-  it("Typ „Gehen“ über Kennung, sonst feste Id", () => {
+  it("Typ „Gehen“ über Kennung, sonst feste Id, sonst Name", () => {
     const own = { ...type(4, "w"), hcExerciseType: 79 };
     expect(walkingType([{ ...walk, hcExerciseType: null }, own])?.id).toBe("w");
     expect(walkingType([type(4), { ...walk, hcExerciseType: null }])?.id).toBe(walk.id);
+    expect(walkingType([type(4), { ...type(3.5, "neu"), name: " gehen " }])?.id).toBe("neu");
     expect(walkingType([type(4)])).toBeUndefined();
   });
 });

@@ -271,7 +271,7 @@ Hier setzt du eine Mahlzeit aus einzelnen Lebensmitteln zusammen. Du erreichst d
 3. Tippe auf einen Treffer, gib die Menge in Gramm ein (1 bis 2000) und tippe auf „Hinzufügen“.
 4. Wiederhole das für alle Zutaten und tippe auf **„Speichern“**.
 
-**Tipps zur Suche:** Sie findet nur Wort**anfänge** und verzeiht keine Tippfehler. „Schorle“ findet also „Fruchtsaftschorle“ nicht, „Fruchtsaft“ schon. Mehrere Wörter grenzen die Treffer ein. Steht unten „Weitere Treffer – Suchbegriff verfeinern“, gibt es mehr als 200.
+**Tipps zur Suche:** Oben stehen Lebensmittel, die mit deinem Suchwort beginnen, danach solche, in denen es vorkommt. „Schorle“ findet also auch „Birnensaftschorle“. Mehrere Wörter grenzen die Treffer ein. Passt nichts genau, zeigt die App unter „Kein genauer Treffer. Ähnlich geschrieben:“ Vorschläge, zum Beispiel bei Tippfehlern. Steht unten „Weitere Treffer – Suchbegriff verfeinern“, gibt es mehr als 200.
 
 **Eigener Wert:** Kennst du die Kalorien von der Packung, gib sie bei „Eigener Wert kcal/100 g (0 bis 900)“ ein und tippe auf **„Übernehmen“**. Bei einer neuen Zutat schreibst du ihren Namen vorher in das Suchfeld.
 
@@ -365,7 +365,7 @@ Zu Beginn gibt es Cola, Saft und Bier, keines davon als Favorit. Über **„Getr
 **Neues Getränk anlegen:**
 
 1. Tippe auf **„Neues Getränk“**.
-2. Optional: **„Aus Katalog suchen“** übernimmt Name und Kalorien aus dem BLS. Reine Säfte und Milch fehlen in diesem Katalog. Trage sie von Hand ein.
+2. Optional: **„Aus Katalog suchen“** übernimmt Name und Kalorien aus dem BLS. Darin stehen auch Säfte, Milch und Pflanzendrinks.
 3. Prüfe **„Name“** und **„kcal pro Liter“** (1 bis 9000).
 4. Wähle bei **„Mengen-Buttons (Liter)“** mindestens eine Menge.
 5. Schalte **„Favorit“** ein oder aus und tippe auf „Speichern“.
@@ -401,7 +401,7 @@ Pro Tag gibt es einen Schritte-Eintrag. Tippst du noch einmal auf den Knopf, än
 
 Trage einen Spaziergang entweder als „Gehen“ oder über die Schritte ein, nicht beides. Sonst zählt er doppelt.
 
-> **Vorsicht:** Der Knopf braucht den mitgelieferten Aktivitätstyp „Gehen“. Umbenennen darfst du ihn. Löschst du ihn, verschwindet „Schritte eintragen“, und ein neu angelegter Typ mit demselben Namen bringt den Knopf nicht zurück.
+Der Knopf braucht den Aktivitätstyp „Gehen“. Hast du ihn gelöscht, lege unter „Typen verwalten“ einen neuen Typ mit dem Namen „Gehen“ und dem MET-Wert 3,8 an.
 
 **Importierte Schritte:** Hast du eine Sicherung aus der Android-App importiert, können Einträge mit der Quelle „Health Connect“ dabei sein. Sie lassen sich nicht bearbeiten, aber mit **„Zählt mit“** aus der Bilanz nehmen. „möglicherweise doppelt“ heißt: Am selben Tag gibt es auch einen eigenen Eintrag „Gehen“.
 
@@ -606,6 +606,8 @@ Entpacke die ZIP-Datei und öffne die Tabellen in einem Tabellenprogramm. Sie si
 | API-Key | Verschlüsselt gespeichert | Unverschlüsselt im Browser-Speicher |
 | Foto und Barcode | Eigener Reiter „Foto“ | Knöpfe im Reiter „Manuell“ |
 | Barcode | Nur scannen | Scannen oder Nummer eintippen |
+| Lebensmittelsuche | Nur Wortanfänge | Auch Wortteile und Tippfehler |
+| Getränke-Katalog | Ohne reine Säfte und Milch | Mit Säften, Milch und Pflanzendrinks |
 | Erinnerung an die Sicherung | Nein | Nach 14 Tagen |
 
 Formeln, Tageswechsel und Auswertung sind gleich.
@@ -630,7 +632,7 @@ Kein Problem. Der Hinweis „Vortage ohne Einträge“ führt dich zum Nachtrage
 Er wird mit deinem **Trendgewicht** berechnet und folgt deshalb deinem Gewichtsverlauf.
 
 **Ich finde ein Lebensmittel nicht.**
-Versuche den Anfang des Wortes und einen allgemeineren Begriff, zum Beispiel „Brötchen“ statt des genauen Namens beim Bäcker. Sonst trage einen eigenen Wert ein oder scanne den Barcode.
+Versuche einen allgemeineren Begriff, zum Beispiel „Brötchen“ statt des genauen Namens beim Bäcker. Sonst trage einen eigenen Wert ein oder scanne den Barcode.
 
 **Die Foto-Schätzung funktioniert nicht.**
 Meist fehlt der API-Key oder das kostenlose Modell ist ausgelastet. Die Meldung sagt, woran es liegt (siehe [6.4](#64-foto-schätzen)).

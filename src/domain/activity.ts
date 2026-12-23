@@ -45,9 +45,15 @@ export const parseSteps = (text: string): number | IntakeError =>
 /** Minuten aus den Schritten über dem Sockel, kaufmännisch gerundet: 100 Schritte = 1 Minute. */
 export const stepsToMinutes = (steps: number, baseline: number): number => (steps <= baseline ? 0 : Math.round((steps - baseline) / STEPS_PER_MINUTE));
 
-/** Der Typ für Schritte: laut Health-Connect-Kennung „Gehen“, sonst der Start-Typ „Gehen“. */
-export const walkingType = (types: readonly ActivityType[]): ActivityType | undefined =>
-  types.find((t) => t.hcExerciseType === HC_WALKING_TYPE) ?? types.find((t) => t.id === ACTIVITY_TYPE_SEEDS[0]!.id);
+/**
+ * Der Typ für Schritte: laut Health-Connect-Kennung „Gehen“, sonst der Start-Typ „Gehen“, sonst ein Typ mit diesem Namen.
+ * Das Letzte gibt es im Original nicht: Dort fehlt der Typ dauerhaft, wenn man ihn einmal gelöscht hat.
+ */
+export const walkingType = (types: readonly ActivityType[]): ActivityType | undefined => {
+  const seed = ACTIVITY_TYPE_SEEDS[0]!;
+  return types.find((t) => t.hcExerciseType === HC_WALKING_TYPE) ?? types.find((t) => t.id === seed.id)
+    ?? types.find((t) => t.name.trim().toLowerCase() === seed.name.toLowerCase());
+};
 
 /** Schritte-Eintrag aus Health Connect (Android-Sicherung): nicht änderbar, nur an- und abschaltbar. */
 export const isSyncedSteps = (e: ActivityEntry): boolean => e.source === "HEALTH_CONNECT" && (e.externalId?.startsWith("steps-") ?? false);

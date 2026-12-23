@@ -3,7 +3,7 @@
 import { type FormEvent, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import { loadFoods } from "../data/foodCatalog";
 import type { Food } from "../domain/composition";
-import { type FoodItem, type IndexedFood, SEARCH_LIMIT, searchFood } from "../domain/food";
+import { type FoodItem, type FoodSearchResult, type IndexedFood, SEARCH_LIMIT, searchFood } from "../domain/food";
 import { MAX_GRAMS, MAX_KCAL_PER_100G, kcalFor } from "../domain/product";
 import { Dialog } from "./Dialog";
 import { TextField } from "./TextField";
@@ -15,8 +15,8 @@ const inRange = (text: string, min: number, max: number): number | null => {
   return n >= min && n <= max ? n : null;
 };
 
-/** Suchfeld mit Trefferliste; `groups` beschränkt auf BLS-Gruppen. */
-export function FoodSearch({ query, groups, onQuery, onPick }: { query: string; groups?: string; onQuery: (q: string) => void; onPick: (f: FoodItem) => void }) {
+/** Suchfeld mit Trefferliste; `only` schränkt die Lebensmittel ein. */
+export function FoodSearch({ query, only, onQuery, onPick }: { query: string; only?: (f: IndexedFood) => boolean; onQuery: (q: string) => void; onPick: (f: FoodItem) => void }) {
   const [foods, setFoods] = useState<IndexedFood[] | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -26,12 +26,13 @@ export function FoodSearch({ query, groups, onQuery, onPick }: { query: string; 
   }, []);
   // Tippen bleibt flüssig, auch wenn viele Treffer gezeichnet werden.
   const shown = useDeferredValue(query);
-  const results = useMemo(() => (foods ? searchFood(foods, shown, groups ? { groups } : {}) : []), [foods, shown, groups]);
+  const { foods: results, similar } = useMemo((): FoodSearchResult => (foods ? searchFood(foods, shown, only ? { only } : {}) : { foods: [], similar: false }), [foods, shown, only]);
   return (
     <>
       <TextField label="Suche im BLS" type="search" value={query} enterKeyHint="search" onChange={onQuery} />
       {failed && <p className="error" role="alert">Die Lebensmittel konnten nicht geladen werden. Schließe das Fenster und versuche es noch einmal.</p>}
       {foods && results.length === 0 && shown.trim() !== "" && <p className="muted">Keine Treffer</p>}
+      {similar && <p className="muted">Kein genauer Treffer. Ähnlich geschrieben:</p>}
       {results.length > 0 && (
         <ul className="list pick foods">
           {results.map((f) => (

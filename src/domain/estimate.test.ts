@@ -65,7 +65,8 @@ describe("Strenger Abgleich mit dem BLS", () => {
     expect(match(f, "Quark")).toBeNull();
     expect(match(f, "Bohnen")).toBe("Bohnen weiß, in Tomatensoße, Konserve");
     expect(match(f, "Kartoffeln gekocht")).toBe("Kartoffeln gekocht, mit Kräuterquark");
-    expect(searchFood(f, "Quark")).toHaveLength(1);
+    // Die Suche von Hand zeigt beide, auch den „Kräuterquark“ (im Original nur den ersten).
+    expect(searchFood(f, "Quark").foods).toHaveLength(2);
   });
   it("keine anderen Lebensmittel im selben Wort", () => {
     const f = foods("Haferflocken-Nussplätzchen", "Vollmilchpulver", "Butterreis", "Hafer Flocken");
@@ -73,7 +74,7 @@ describe("Strenger Abgleich mit dem BLS", () => {
     expect(match(f, "Haferflocken")).toBeNull();
     expect(match(f, "Vollmilch")).toBeNull();
     expect(match(f, "Butter")).toBe("Butterreis");
-    expect(searchFood(f, "vollmi")).toHaveLength(1);
+    expect(searchFood(f, "vollmi").foods).toHaveLength(1);
   });
   it("ersetzt nur den Brennwert, mit der echten Tabelle", () => {
     const bls = parseFoodTable(readFileSync("public/bls_4_0.tsv", "utf8"));

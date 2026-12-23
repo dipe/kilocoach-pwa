@@ -67,10 +67,13 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 - Erinnerung an die Sicherung und Download der Sicherheits-Backups.
 - Eingabe der Barcode-Nummer von Hand. Browser ohne `BarcodeDetector` (Firefox, Safari) bieten nur sie.
 - Tageswerte beim Antippen des Gewichtsdiagramms.
+- Lebensmittelsuche: Treffer auch mitten im Wort („Schorle“ findet „Birnensaftschorle“), getrennt oder zusammen geschrieben („Weizenmehl“ findet „Weizen Mehl“) und, wenn sonst nichts passt, trotz Tippfehlern. Wortanfänge stehen weiter vorn. Der automatische Abgleich der Foto-KI bleibt streng wie im Original, denn dort ist ein falscher Treffer schlimmer als keiner.
+- Getränke-Katalog mit Säften, Nektaren, Milch und Pflanzendrinks. Das Original durchsucht nur die BLS-Gruppen N und P.
 
 **Anders gelöst**
 
 - *Navigation:* Die Mahlzeiten haben drei Reiter. Foto, Zutaten und Barcode sind Knöpfe unter „Manuell“ mit eigenen Seiten.
+- *Typ „Gehen“:* Wer ihn löscht, kann einen neuen Typ mit diesem Namen anlegen und wieder Schritte eintragen. Im Original fehlt er dann dauerhaft.
 - *Schritte-Sockel:* Eine Änderung rechnet von Hand eingetragene Schritte von heute um. Unter dem Sockel bleibt der Eintrag mit 0 Minuten stehen.
 - *Prognose:* Ziele in mehr als 100 Jahren gelten als nicht erreichbar. Sonst entsteht bei einem Defizit nahe 0 ein ungültiges Datum.
 - *Diagramm:* Bei weniger als 0,4 kg Spanne zeigt die y-Achse rund 1 kg. Im Original stimmte die Beschriftung bei einer einzelnen Messung nicht immer. Über ein Jahr trägt die x-Achse die Jahreszahl.
@@ -81,9 +84,7 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 
 ## Offen
 
-- **Lebensmittelsuche verbessern** (vom Nutzer gewünscht). Bekannte Schwächen: Sie findet nur Wortanfänge („Schorle“ findet „Fruchtsaftschorle“ nicht) und verzeiht keine Tippfehler. Im Getränke-Katalog fehlen reine Säfte (BLS-Gruppen F, G) und Milch (M), weil er wie im Original nur die Gruppen N und P durchsucht.
 - **Barrierefreiheit und Feinschliff.**
-- **Gelöschter Typ „Gehen“:** Danach fehlt „Schritte eintragen“ dauerhaft, auch wenn man einen Typ gleichen Namens anlegt. Die Regel stammt aus dem Original.
 - **Abend-Erinnerung:** Sie bräuchte Web Push und damit einen Server. Vorschlag: weglassen.
 
 ## Nützliche Stellen im Original
