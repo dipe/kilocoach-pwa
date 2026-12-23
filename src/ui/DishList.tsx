@@ -41,7 +41,10 @@ export function DishList({ dishes, date, onNotice }: { dishes: Dish[]; date: Log
   return (
     <>
       <button className="primary full" onClick={() => setEdit("new")}>Neues Gericht</button>
-      <button className="outlined full gap" onClick={() => setQuery("")}>Gericht hinzufügen</button>
+      <div className="two gap">
+        <button className="outlined" onClick={() => setQuery("")}>Gericht hinzufügen</button>
+        <a className="button" href={hrefTo("mahlzeiten/rezept", tabParams(params))}>Rezept einfügen</a>
+      </div>
       {error}
       {favorites.length === 0
         ? <p>Noch keine Favoriten. Tippe bei einem Gericht auf den Stern oder wähle es über „Gericht hinzufügen“.</p>

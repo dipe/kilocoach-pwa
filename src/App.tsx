@@ -29,7 +29,7 @@ const TABS = [
 ];
 
 /** Unterseiten, die ihr Tab selbst zeigt, damit dort der gewählte Tag erhalten bleibt. */
-const TAB_PAGES: Record<string, string> = { "mahlzeiten/getraenke": "Getränke verwalten", "mahlzeiten/barcode": "Barcode scannen", "mahlzeiten/foto": "Foto schätzen", "mahlzeiten/zutaten": "Mit Zutaten", "aktivitaeten/typen": "Aktivitätstypen" };
+const TAB_PAGES: Record<string, string> = { "mahlzeiten/getraenke": "Getränke verwalten", "mahlzeiten/barcode": "Barcode scannen", "mahlzeiten/foto": "Foto schätzen", "mahlzeiten/zutaten": "Mit Zutaten", "mahlzeiten/rezept": "Rezept einfügen", "aktivitaeten/typen": "Aktivitätstypen" };
 /** Unterseiten von „Mehr“. */
 const MORE = [
   { path: "mehr/profil", label: "Profil", render: (profile: Profile) => <ProfileScreen profile={profile} /> },

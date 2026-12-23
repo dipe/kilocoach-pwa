@@ -2,7 +2,7 @@
 import "fake-indexeddb/auto";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { DEFAULT_AI_MODELS, type AiModel } from "../domain/aiModels";
-import { deleteApiKey, deleteModel, estimatePhoto, loadAiSettings, saveApiKey, saveNewModel, setActiveModel } from "./ai";
+import { analyzeRecipe, deleteApiKey, deleteModel, estimatePhoto, loadAiSettings, saveApiKey, saveNewModel, setActiveModel } from "./ai";
 import { exportJson, importBackup } from "./backup";
 import { KilocoachDb } from "./db";
 import { seedIfEmpty } from "./seed";
@@ -139,4 +139,23 @@ it("Sicherung enthält keinen Key, ein Import lässt ihn stehen", async () => {
   await importBackup(json, "REPLACE", { database });
   expect((await loadAiSettings({ database })).hasKey.OPENROUTER).toBe(true);
   expect(JSON.stringify(await database.safetyBackups.toArray())).not.toContain("sk-geheim-123");
+});
+
+it("Rezept: nur Text, kein Bild, Key nur im Kopf", async () => {
+  const items = [{ line: 1, names: ["Rapsöl"], grams: 20, kcalPer100g: 900 }];
+  const text = JSON.stringify({ name: "", servings: 2, items });
+  const recipe = { name: "", servings: 2, items: [{ ...items[0], line: 0 }] };
+  await saveApiKey("OPENROUTER", "geheim-1", { database });
+  let mock = answer(openRouter(text));
+  expect(await analyzeRecipe(["2 EL Öl"], { database })).toEqual({ kind: "SUCCESS", recipe });
+  const sent = String(mock.mock.calls[0]![1]!.body);
+  expect(sent).toContain("1: 2 EL Öl");
+  expect(sent).not.toMatch(/image|geheim-1/);
+  await saveApiKey("GEMINI", "geheim-2", { database });
+  await setActiveModel(GEM, { database });
+  mock = answer(gemini(text));
+  expect(await analyzeRecipe(["2 EL Öl"], { database })).toEqual({ kind: "SUCCESS", recipe });
+  expect(String(mock.mock.calls[0]![1]!.body)).not.toMatch(/inline_data|geheim-2/);
+  answer(gemini('{"items":[]}'));
+  expect(await analyzeRecipe(["Hallo"], { database })).toMatchObject({ kind: "FAILURE", failure: "INVALID_RESPONSE" });
 });

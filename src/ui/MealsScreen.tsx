@@ -17,6 +17,7 @@ import { DrinksTab, useDrinkHistory } from "./DrinksTab";
 import { DrinkTypesScreen } from "./DrinkTypesScreen";
 import { MealPage } from "./MealPage";
 import { MealFields, useAction, useMealForm } from "./MealForm";
+import { RecipePage } from "./RecipePage";
 import { type Notice, Snackbar } from "./Snackbar";
 import { hrefTo, replaceRoute, setRouteParam, tabParams, useRoute, useSelectedDay } from "./hooks";
 import { Icon, OriginIcon } from "./icons";
@@ -48,6 +49,14 @@ export function MealsScreen({ page }: { page: string | undefined }) {
       <>
         <p className="muted">Eintrag für {formatDate(date)}</p>
         <Screen date={date} onNotice={setNotice} onDone={() => replaceRoute("mahlzeiten", { tag: params.get("tag") })} />
+        <Snackbar notice={notice} onClose={() => setNotice(null)} />
+      </>
+    );
+  }
+  if (page === "rezept") {
+    return (
+      <>
+        <RecipePage onNotice={setNotice} onDone={() => replaceRoute("mahlzeiten", tabParams(params))} />
         <Snackbar notice={notice} onClose={() => setNotice(null)} />
       </>
     );

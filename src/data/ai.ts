@@ -1,9 +1,10 @@
-// API-Keys und Modellliste speichern, Foto schätzen lassen. Portiert aus ai-estimation (OpenRouterEstimator, GeminiEstimator, ActiveModelEstimator).
+// API-Keys und Modellliste speichern, Foto schätzen und Rezept zuordnen lassen. Portiert aus ai-estimation (OpenRouterEstimator, GeminiEstimator, ActiveModelEstimator).
 // Keys liegen je Anbieter in einem eigenen kv-Eintrag: Eine Sicherung enthält nur den Eintrag „app“, Keys also nie (D-14).
 // Ein Key geht nur im Kopf der Anfrage an seinen Anbieter, nie in Adresse, Fehlermeldungen oder Konsole.
 
 import { type AiModel, type AiModels, type AiProvider, activateModel, addModel, readModels, removeModel } from "../domain/aiModels";
 import { MEAL_PROMPT, type MealEstimate, parseEstimate } from "../domain/estimate";
+import { type ParsedRecipe, parseRecipe, recipePrompt } from "../domain/recipe";
 import { type KilocoachDb, db } from "./db";
 
 interface Context { database?: KilocoachDb }
@@ -55,21 +56,25 @@ export const deleteModel = (model: AiModel, context: Context = {}) => changeMode
 export const setActiveModel = (model: AiModel, context: Context = {}) => changeModels((s) => activateModel(s, model), context);
 
 export type EstimateFailure = "NO_KEY" | "NETWORK" | "RATE_LIMITED" | "INVALID_RESPONSE" | "UNAVAILABLE";
-export type EstimateResult = { kind: "SUCCESS"; estimate: MealEstimate } | { kind: "FAILURE"; failure: EstimateFailure; /** Status und Meldung des Anbieters, nie der Key. */ detail?: string };
+type Failed = { kind: "FAILURE"; failure: EstimateFailure; /** Status und Meldung des Anbieters, nie der Key. */ detail?: string };
+export type EstimateResult = { kind: "SUCCESS"; estimate: MealEstimate } | Failed;
+export type RecipeResult = { kind: "SUCCESS"; recipe: ParsedRecipe } | Failed;
 
 /** Kostenlose Modelle brauchen oft länger als die 30 Sekunden des Originals. */
 const TIMEOUT_MS = 60_000;
+/** Ein Rezept ergibt eine lange Antwort. */
+const RECIPE_TIMEOUT_MS = 120_000;
 const TEMPERATURE = 0.2;
 
 interface Call { url: string; headers: Record<string, string>; body: unknown; textOf: (response: any) => unknown }
 
-function callFor({ provider, modelId }: AiModel, key: string, jpegBase64: string): Call {
+function callFor({ provider, modelId }: AiModel, key: string, prompt: string, jpegBase64: string | null): Call {
   if (provider === "GEMINI") {
     return {
       url: `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelId)}:generateContent`,
       headers: { "x-goog-api-key": key },
       body: {
-        contents: [{ parts: [{ text: MEAL_PROMPT }, { inline_data: { mime_type: "image/jpeg", data: jpegBase64 } }] }],
+        contents: [{ parts: [{ text: prompt }, ...(jpegBase64 === null ? [] : [{ inline_data: { mime_type: "image/jpeg", data: jpegBase64 } }])] }],
         generationConfig: { temperature: TEMPERATURE, responseMimeType: "application/json" },
       },
       textOf: (r) => r.candidates[0].content.parts.map((p: { text?: string }) => p.text ?? "").join(""),
@@ -80,7 +85,7 @@ function callFor({ provider, modelId }: AiModel, key: string, jpegBase64: string
     headers: { Authorization: `Bearer ${key}` },
     body: {
       model: modelId, temperature: TEMPERATURE,
-      messages: [{ role: "user", content: [{ type: "text", text: MEAL_PROMPT }, { type: "image_url", image_url: { url: `data:image/jpeg;base64,${jpegBase64}` } }] }],
+      messages: [{ role: "user", content: [{ type: "text", text: prompt }, ...(jpegBase64 === null ? [] : [{ type: "image_url", image_url: { url: `data:image/jpeg;base64,${jpegBase64}` } }])] }],
     },
     textOf: (r) => r.choices[0].message.content,
   };
@@ -120,15 +125,28 @@ function failureOf(status: number, body: string): EstimateFailure {
   return status === 429 ? "RATE_LIMITED" : "UNAVAILABLE";
 }
 
+type AskOptions = Context & { signal?: AbortSignal; timeoutMs?: number };
+
 /** Schickt das Foto (JPEG, Base64) an das aktive Modell. Wirft nie; ohne Key gibt es keine Anfrage. */
-export async function estimatePhoto(
-  jpegBase64: string, { signal, timeoutMs = TIMEOUT_MS, database = db }: Context & { signal?: AbortSignal; timeoutMs?: number } = {},
-): Promise<EstimateResult> {
-  const failed = (failure: EstimateFailure, detail?: string): EstimateResult => ({ kind: "FAILURE", failure, ...(detail && { detail }) });
+export async function estimatePhoto(jpegBase64: string, options: AskOptions = {}): Promise<EstimateResult> {
+  const result = await ask(MEAL_PROMPT, jpegBase64, parseEstimate, options);
+  return result.kind === "FAILURE" ? result : { kind: "SUCCESS", estimate: result.value };
+}
+
+/** Lässt das aktive Modell die Zutaten eines Rezepts zuordnen. Übertragen wird nur dessen Text. */
+export async function analyzeRecipe(lines: readonly string[], options: AskOptions = {}): Promise<RecipeResult> {
+  const result = await ask(recipePrompt(lines), null, (text) => parseRecipe(text, lines.length), { timeoutMs: RECIPE_TIMEOUT_MS, ...options });
+  return result.kind === "FAILURE" ? result : { kind: "SUCCESS", recipe: result.value };
+}
+
+async function ask<T>(
+  prompt: string, jpegBase64: string | null, parse: (answer: string) => T | null, { signal, timeoutMs = TIMEOUT_MS, database = db }: AskOptions,
+): Promise<{ kind: "SUCCESS"; value: T } | Failed> {
+  const failed = (failure: EstimateFailure, detail?: string): Failed => ({ kind: "FAILURE", failure, ...(detail && { detail }) });
   const { active } = await loadModels(database);
   const key = await readKey(active.provider, database);
   if (!key) return failed("NO_KEY");
-  const call = callFor(active, key, jpegBase64);
+  const call = callFor(active, key, prompt, jpegBase64);
   const controller = new AbortController();
   const abort = () => controller.abort();
   let timedOut = false;
@@ -159,8 +177,8 @@ export async function estimatePhoto(
     // OpenRouter meldet Fehler des Modells auch mit Status 200.
     if (typeof response.error?.code === "number") return failed(failureOf(response.error.code, ""), statusDetail(response.error.code, text, key));
     answer = String(call.textOf(response) ?? "");
-    const estimate = parseEstimate(answer);
-    if (estimate) return { kind: "SUCCESS", estimate };
+    const value = parse(answer);
+    if (value) return { kind: "SUCCESS", value };
   } catch {
     // Kein JSON oder ein unerwarteter Aufbau.
   }

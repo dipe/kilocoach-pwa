@@ -60,7 +60,7 @@ export function NewMeal({ meal, ...props }: { meal: C.Meal; date: LogicalDate; o
   return draft && <Editor draft={draft} setDraft={(change) => setDraft((d) => d && change(d))} {...props} />;
 }
 
-const SOURCE_LABEL: Record<KcalSource, string> = { BLS: "BLS", AI: "KI-Schätzung", USER: "eigener Wert" };
+export const SOURCE_LABEL: Record<KcalSource, string> = { BLS: "BLS", AI: "KI-Schätzung", USER: "eigener Wert" };
 const PORTIONS = [{ choice: "SMALL", label: "klein" }, { choice: "MEDIUM", label: "mittel" }, { choice: "LARGE", label: "groß" }] as const;
 
 interface EditorProps { draft: Draft; setDraft: (change: (d: Draft) => Draft) => void; date: LogicalDate; onDone: () => void; onNotice: (n: Notice) => void }
@@ -244,7 +244,7 @@ function Editor({ draft, setDraft, date, onDone, onNotice }: EditorProps) {
 }
 
 /** Ganzzahl, die erst beim Verlassen des Feldes oder mit „Fertig“ gilt; sonst würde jede Ziffer die Gewichte neu verteilen. */
-function CommitNumber({ label, value, disabled = false, onCommit }: { label: string; value: number; disabled?: boolean; onCommit: (n: number) => void }) {
+export function CommitNumber({ label, value, disabled = false, onCommit }: { label: string; value: number; disabled?: boolean; onCommit: (n: number) => void }) {
   const [text, setText] = useState<string | null>(null);
   const commit = () => {
     if (text && Number(text) !== value) onCommit(Number(text));

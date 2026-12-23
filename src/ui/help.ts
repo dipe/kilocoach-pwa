@@ -13,6 +13,7 @@ export const PAGE_HELP: Record<string, string> = {
   "mahlzeiten/zutaten": "63-mit-zutaten",
   "mahlzeiten/foto": "64-foto-schätzen",
   "mahlzeiten/barcode": "65-barcode-scannen",
+  "mahlzeiten/rezept": "67-rezept-einfügen",
   "mahlzeiten/getraenke": "72-getränke-verwalten",
   aktivitaeten: "8-aktivitäten",
   "aktivitaeten/typen": "83-typen-und-met-wert",

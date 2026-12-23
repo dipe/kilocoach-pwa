@@ -64,6 +64,7 @@ Die Adresse steht im URL-Hash, z. B. `#/mahlzeiten?tag=2026-12-20&reiter=getraen
 | `#/mahlzeiten?tag=&reiter=` | Mahlzeiten; `reiter` ist `liste`, `getraenke` oder leer (Manuell) |
 | `#/mahlzeiten/foto`, `#/mahlzeiten/barcode` | Foto schätzen, Barcode scannen |
 | `#/mahlzeiten/zutaten` | Mahlzeit mit Zutaten; mit `eintrag=`, `kopie=` oder `gericht=` (Id oder `neu`), sonst eine neue Mahlzeit |
+| `#/mahlzeiten/rezept` | Rezept einfügen |
 | `#/mahlzeiten/getraenke` | Getränke verwalten |
 | `#/aktivitaeten?tag=`, `#/aktivitaeten/typen` | Aktivitäten, Typen verwalten |
 | `#/gewicht` | Gewicht |
@@ -116,6 +117,7 @@ Schemaänderungen bekommen in `src/data/db.ts` eine neue `version(n)`. Bestehend
 | `food.ts`, `composition.ts` | BLS-Suche; Zutaten, Schlösser, Portionen | `core-domain/food`, `core-domain/meal` |
 | `product.ts` | Antwort von Open Food Facts, Produktkarte | `integration-openfoodfacts`, `feature-intake` |
 | `estimate.ts`, `aiModels.ts` | Prompt, Auswertung der KI-Antwort, Modellliste | `ai-estimation`, `core-domain/settings` |
+| `recipe.ts` | Rezepttext lesen und ergänzen, Prompt, Abgleich mit dem BLS, Umrechnung auf eine Portion | – |
 | `csv.ts` | Tabellen und ZIP | `core-data/backup` |
 | `manual.ts` | Aufbau der Bedienungsanleitung, Suche nach Ankern | – |
 | `format.ts` | Deutsche Zahlen- und Datumsformate | `core-ui/format` |
@@ -137,7 +139,7 @@ Schemaänderungen bekommen in `src/data/db.ts` eine neue `version(n)`. Bestehend
 ### `src/ui`
 
 - **Bildschirme:** `DashboardScreen`, `DayCheckScreen`, `WeeksScreen`, `MealsScreen`, `ActivitiesScreen`, `WeightScreen`, `ProfileScreen`, `TargetScreen`, `SettingsScreen` (mit `AiSection`), `ActivityTypesScreen`, `Onboarding`
-- **Unterseiten und Teile der Mahlzeiten:** `DishList`, `DrinksTab`, `DrinkTypesScreen`, `MealPage`, `FoodDialog`, `PhotoScreen`, `BarcodeScreen`
+- **Unterseiten und Teile der Mahlzeiten:** `DishList`, `DrinksTab`, `DrinkTypesScreen`, `MealPage`, `RecipePage`, `FoodDialog`, `PhotoScreen`, `BarcodeScreen`
 - **Grafik (SVG):** `Ring`, `WeekFan`, `WeightChart`, `StreakCard`, `icons`
 - **Bausteine:** `Dialog`, `Snackbar`, `Stepper`, `TextField`, `NumberField`, `DayNavigator`, `MealForm`, `ProfileFormFields`, `BackupReminder`
 - **Anleitung:** `Manual` (Seite, „?“ und Hilfefenster), `help.ts` (welcher Abschnitt zu welcher Seite gehört)

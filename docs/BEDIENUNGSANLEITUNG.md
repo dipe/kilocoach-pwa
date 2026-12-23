@@ -259,6 +259,7 @@ Darunter stehen die **„Tagessumme“** und alle Einträge des Tages.
 Die Gerichteliste ist dein persönliches Rezeptbuch mit festen Kalorien. Ein Tipp auf ein Gericht trägt es sofort für den gewählten Tag ein. Unten erscheint „Hinzugefügt“ mit **„Rückgängig“**.
 
 - **„Neues Gericht“** legt ein Gericht mit Name und kcal an. Über **„Mit Zutaten“** im selben Fenster baust du es aus Lebensmitteln auf.
+- **„Rezept einfügen“** berechnet ein Gericht aus einer kopierten Zutatenliste ([6.7](#67-rezept-einfügen)).
 - **Favoriten**: Die Liste zeigt nur Gerichte mit gesetztem **Stern**.
 - **„Gericht hinzufügen“** zeigt alle anderen Gerichte mit einem Suchfeld. Ein Tipp trägt das Gericht ein, der Stern holt es in die Favoriten.
 - **Stift**: bearbeitet oder löscht das Gericht. Bereits erfasste Einträge bleiben erhalten.
@@ -345,6 +346,25 @@ Du kannst auch die Nummer unter dem Strichcode bei **„Barcode-Nummer“** eint
 | Glas | Getränk |
 
 Bei Einträgen aus der Gerichteliste zeigt das Symbol, wie das Gericht ursprünglich entstanden ist.
+
+### 6.7 „Rezept einfügen“
+
+Aus einer Zutatenliste, zum Beispiel aus deiner Rezeptsammlung, wird ein Gericht mit den Kalorien **einer Portion**. Eine KI versteht Angaben wie „2 EL Öl“ und ordnet jeder Zutat Lebensmittel und Gramm zu. Dafür brauchst du einen API-Key (siehe [11.5](#115-ki-für-die-foto-schätzung)) und Internet.
+
+1. Kopiere die Zutatenliste, am besten mit der Zeile „für 4 Personen“. Die Zubereitung brauchst du nicht.
+2. Tippe im Reiter „Liste“ auf **„Rezept einfügen“**, füge den Text ein und tippe auf **„Kalorien berechnen“**.
+3. Prüfe die Zutaten. Über jeder steht die Zeile aus deinem Rezept. Ein Tipp auf das Lebensmittel tauscht es aus, die Gramm änderst du direkt. Sie gelten für das **ganze Rezept**.
+4. Gib den Namen ein und prüfe die **„Portionen“**.
+5. Tippe auf **„Als Gericht speichern“**. Gibt es den Namen schon, fragt die App, ob sie das Gericht ersetzen soll. So übernimmst du geänderte Rezepte.
+6. **„Als Text kopieren“** kopiert dein Rezept, ergänzt um Gramm und kcal je Zeile und die Summen. Das kannst du in deine Sammlung einfügen. **„Nächstes Rezept“** macht mit dem nächsten weiter.
+
+**Woher die Kalorien kommen:** Aus dem BLS, soweit es das Lebensmittel dort gibt. Sonst steht **„KI-Schätzung“** dabei, im kopierten Text „geschätzt“. Sieh dort genauer hin.
+
+**Worauf du achten solltest:** Bei Öl, Fleisch, Nudeln und Reis machen Fehler am meisten aus. Nudeln, Reis und Couscous werden trocken gewogen, müssen also als „roh“ zugeordnet sein. Mengen wie „1 Zwiebel“ sind geschätzt.
+
+**„Zeilen ohne Zutat“** zeigt, was die KI nicht zugeordnet hat. Meist sind das Überschriften. Fehlt eine Zutat, ergänze sie mit „Zutat hinzufügen“.
+
+Einen schon ergänzten Text kannst du wieder einfügen. Die App lässt die alten Angaben weg und rechnet neu. Korrekturen, die du beim letzten Mal in der App gemacht hast, sind darin nicht enthalten.
 
 ---
 
@@ -627,6 +647,7 @@ Rückgängig machen lässt sich das nicht. Danach beginnt die App wieder mit dem
 | Lebensmittelsuche | Nur Wortanfänge | Auch Wortteile und Tippfehler |
 | Getränke-Katalog | Ohne reine Säfte und Milch | Mit Säften, Milch und Pflanzendrinks |
 | Zielgewicht im Diagramm | Nein | Gestrichelte Linie |
+| Rezepte | Zutaten einzeln suchen | Zutatenliste einfügen, die KI ordnet zu |
 | Anleitung | Eigenes Dokument | In der App, mit „?“ an den Überschriften |
 | Erinnerung an die Sicherung | Nein | Nach 14 Tagen |
 | Alle Daten löschen | Über die Android-Einstellungen | In den Einstellungen der App |

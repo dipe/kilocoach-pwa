@@ -28,9 +28,9 @@ body { margin: 0; overflow-wrap: break-word; }
 .tabs a[aria-current] { color: var(--accent); font-weight: 600; }
 
 a { color: var(--accent); }
-h1 { hyphens: auto; hyphenate-limit-chars: 12 4 4; font-size: 1.6rem; margin: 8px 0 16px; }
+h1 { hyphens: auto; hyphenate-limit-chars: 10 4 4; font-size: 1.6rem; margin: 8px 0 16px; }
 .back { display: inline-flex; align-items: center; min-width: 48px; min-height: 48px; text-decoration: none; }
-h1:focus, main:focus { outline: none; }
+h1:focus, main:focus, p:focus { outline: none; }
 .card { margin: 0 0 16px; padding: 12px 16px; border-radius: 16px; background: var(--card); }
 .menu { padding: 0; }
 .menu a { display: block; padding: 16px; color: inherit; text-decoration: none; }
@@ -47,7 +47,7 @@ button:disabled { opacity: 0.4; }
 
 .field { margin: 0 0 16px; padding: 0; border: 0; min-width: 0; }
 .field > label, .field > legend { display: block; margin-bottom: 6px; padding: 0; font-size: 0.9rem; }
-.field > input {
+.field > input, .field > textarea {
   width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid var(--muted); border-radius: 12px;
   background: var(--card); color: var(--fg); font: inherit;
 }
@@ -100,7 +100,7 @@ button.danger { color: var(--error); }
 .segments button[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 24%, transparent); box-shadow: inset 0 -3px var(--accent); }
 .sum { margin: 20px 0 8px; font-size: 1.15rem; }
 .gap { margin-top: 8px; }
-a.button, label.button { display: grid; place-items: center; min-height: 48px; border: 1px solid var(--accent); border-radius: 24px; text-decoration: none; font-weight: 600; }
+a.button, label.button { display: grid; padding: 0 8px; text-align: center; place-items: center; min-height: 48px; border: 1px solid var(--accent); border-radius: 24px; text-decoration: none; font-weight: 600; }
 
 .row { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 0 12px; min-width: 0; min-height: 56px; padding: 6px 0; border-radius: 8px; color: var(--fg); font-weight: 400; text-align: left; }
 /* Bei großer Schrift rutscht der Wert unter den Namen, statt ihn zusammenzudrücken. */
@@ -235,7 +235,7 @@ input[type="range"] { display: block; width: 100%; min-height: 48px; margin: 0; 
 .number { margin-top: 24px; }
 .scan { display: block; width: 100%; height: min(50dvh, 320px); border-radius: 12px; background: #000; object-fit: cover; }
 
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.two { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, max(8.4rem, 50% - 5px)), 1fr)); gap: 8px; }
 .two .button { padding: 0 8px; text-align: center; }
 .text-link { display: grid; place-items: center; min-height: 48px; margin-left: auto; padding: 0 12px; font-weight: 600; text-decoration: none; }
 .meal { padding: 4px 12px 12px; }
@@ -282,7 +282,7 @@ dialog .field + .muted { margin-top: 8px; }
 h1 + .help { margin-bottom: 8px; }
 .help span { display: grid; place-items: center; width: 28px; height: 28px; border: 2px solid currentColor; border-radius: 50%; font-size: 16px; line-height: 1; }
 .stack > .with-help { margin: -8px 0; }
-.manual { hyphens: auto; hyphenate-limit-chars: 12 4 4; line-height: 1.55; outline: none; }
+.manual { hyphens: auto; hyphenate-limit-chars: 10 4 4; line-height: 1.55; outline: none; }
 .manual p, .manual blockquote { white-space: pre-line; }
 .manual h2, .manual h3 { margin: 28px 0 8px; font-size: 1.2rem; scroll-margin-top: 16px; outline: none; }
 .manual ul:not(.rows), .manual ol { padding-left: 1.5em; }
@@ -297,3 +297,10 @@ dialog .manual + .actions { position: sticky; bottom: -20px; margin-bottom: -20p
 .manual .rows li > * { display: block; }
 .pager { display: grid; gap: 8px; margin-top: 32px; }
 .pager .button { padding: 8px 16px; text-align: center; }
+
+/* Rezept */
+.field > textarea { display: block; min-height: 40dvh; padding: 12px 14px; resize: vertical; }
+.component .line { margin: 10px 0 0; font-size: 0.85rem; overflow-wrap: anywhere; }
+.component .row small.guess { color: var(--warn); }
+.unused { margin: 0 0 16px; }
+.unused summary { min-height: 48px; align-content: center; }

@@ -29,10 +29,10 @@ export interface EstimatedComponent { name: string; grams: number; kcalPer100g: 
 export interface MealEstimate { name: string; components: EstimatedComponent[]; fallbackKcal: number | null }
 
 type Json = Record<string, unknown>;
-const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
-const textOf = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+export const isObject = (v: unknown): v is Json => typeof v === "object" && v !== null && !Array.isArray(v);
+export const textOf = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
 /** Zahl oder Text mit Zahl und Einheit („250 g“, „1,5“). */
-function numberOf(v: unknown): number | null {
+export function numberOf(v: unknown): number | null {
   const n = typeof v === "number" ? v : typeof v === "string" ? Number(/-?\d+(?:[.,]\d+)?/.exec(v)?.[0].replace(",", ".") ?? NaN) : NaN;
   return Number.isFinite(n) ? n : null;
 }
@@ -64,7 +64,7 @@ function componentOf(v: unknown): EstimatedComponent | null {
 }
 
 /** Erstes lesbares JSON-Objekt im Text. */
-function firstObject(text: string): Json | null {
+export function firstObject(text: string): Json | null {
   for (let start = text.indexOf("{"); start >= 0; start = text.indexOf("{", start + 1)) {
     const end = matchingBrace(text, start);
     if (end < 0) continue;

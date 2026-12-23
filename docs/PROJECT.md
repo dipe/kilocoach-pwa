@@ -22,6 +22,7 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 
 **Noch nicht geprüft:**
 
+- „Rezept einfügen“ mit einem echten Modell. Geprüft sind nur nachgestellte Antworten.
 - Foto-KI mit einem echten API-Key, bisher nur mit nachgestellten Antworten. Ob die voreingestellten Modelle taugen, muss sich zeigen.
 - Austausch einer Sicherung mit der echten Android-App. Das Format ist mit den portierten Originaltests geprüft.
 - Öffnen der CSV-Tabellen in Excel.
@@ -70,6 +71,7 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 - Eingabe der Barcode-Nummer von Hand. Browser ohne `BarcodeDetector` (Firefox, Safari) bieten nur sie.
 - Tageswerte beim Antippen des Gewichtsdiagramms.
 - Zielgewicht als gestrichelte Linie im Gewichtsdiagramm. Liegt es so weit weg, dass die y-Achse mehr als doppelt so hoch würde, steht es nur in der Legende.
+- „Rezept einfügen“: Aus einer Zutatenliste entsteht ein Gericht für eine Portion. Die KI ordnet nur Lebensmittel und Gramm zu, die Brennwerte kommen aus dem BLS. Weicht ein Treffer stark vom Richtwert der KI ab, gilt er als falsch. Der ergänzte Text lässt sich in die Rezeptsammlung zurückkopieren.
 - Bedienungsanleitung in der App unter „Mehr“ und über das „?“ an den Überschriften.
 - „Alle Daten löschen“ in den Einstellungen, einschließlich API-Keys und Sicherheits-Backups.
 - Fehler der Foto-KI nennen Status und Meldung des Anbieters. Der Key wird vor der Anzeige entfernt.
@@ -92,6 +94,7 @@ Kein Konto, kein eigener Server, Daten nur im Browser.
 ## Offen
 
 - **Firefox und iPhone als Ziele:** Beide haben keinen `BarcodeDetector`, für den Scan bräuchte es dort ZXing als Ersatz (rund 340 KB, nur bei Bedarf geladen). Fürs iPhone fehlt außerdem ein `apple-touch-icon`. Zu prüfen sind Installation, Kamera, Offline-Betrieb und auf dem iPhone vor allem, wie dauerhaft Safari die Daten behält.
+- **Sammelimport für Rezepte:** Eine Rezeptsammlung aus rund 90 einzelnen Google Docs als Textdateien einlesen, neue und geänderte Rezepte erkennen und nacheinander prüfen. Vorher „Rezept einfügen“ an einigen Rezepten erproben.
 - **Abend-Erinnerung:** Sie bräuchte Web Push und damit einen Server. Vorschlag: weglassen.
 
 ## Nützliche Stellen im Original
