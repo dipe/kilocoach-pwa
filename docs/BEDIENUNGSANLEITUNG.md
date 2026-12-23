@@ -298,6 +298,8 @@ Neben jeder Zutat steht, woher der Wert kommt: **„BLS“**, **„KI-Schätzung
 
 **„Zur Gerichteliste“** legt die Mahlzeit zusätzlich als Gericht ab. Gibt es den Namen schon, fragt die App, ob sie das Gericht ersetzen soll.
 
+**„Als Text kopieren“** gibt es bei Gerichten mit Zutaten. Tippe in der Liste auf den Stift und dann auf den Knopf. Gib bei **„Portionen“** ein, für wie viele Portionen die Zutatenliste sein soll. Die App rechnet die Mengen hoch und kopiert sie mit den Kalorien. Es stehen dort die Lebensmittel und Gramm des Gerichts, nicht der Wortlaut deines Rezepts wie „2 EL Öl“. Weil das Gericht ganze Gramm je Portion speichert, können kleine Mengen leicht abweichen.
+
 ### 6.4 „Foto schätzen“
 
 Eine KI schätzt aus einem Foto, was auf deinem Teller liegt. Dafür brauchst du einmalig einen eigenen API-Key (siehe [11.5](#115-ki-für-die-foto-schätzung)) und eine Internetverbindung.
@@ -356,7 +358,7 @@ Aus einer Zutatenliste, zum Beispiel aus deiner Rezeptsammlung, wird ein Gericht
 3. Prüfe die Zutaten. Über jeder steht die Zeile aus deinem Rezept. Ein Tipp auf das Lebensmittel tauscht es aus, die Gramm änderst du direkt. Sie gelten für das **ganze Rezept**.
 4. Gib den Namen ein und prüfe die **„Portionen“**.
 5. Tippe auf **„Als Gericht speichern“**. Gibt es den Namen schon, fragt die App, ob sie das Gericht ersetzen soll. So übernimmst du geänderte Rezepte.
-6. **„Als Text kopieren“** kopiert dein Rezept, ergänzt um Gramm und kcal je Zeile und die Summen. Das kannst du in deine Sammlung einfügen. **„Nächstes Rezept“** macht mit dem nächsten weiter.
+6. **„Als Text kopieren“** kopiert dein Rezept, ergänzt um Gramm und kcal je Zeile und die Summen. Das kannst du in deine Sammlung einfügen. Später geht das auch noch beim fertigen Gericht, dann aber ohne den Wortlaut deines Rezepts ([6.3](#63-mit-zutaten)). **„Nächstes Rezept“** macht mit dem nächsten weiter.
 
 **Woher die Kalorien kommen:** Aus dem BLS, soweit es das Lebensmittel dort gibt. Er nennt manches anders als dein Rezept, etwa „Bleichsellerie“ statt „Staudensellerie“ oder „Gemüsepaprika“ statt „Paprikaschote“. Was dort fehlt, trägt **„KI-Schätzung“**, im kopierten Text „geschätzt“. Meist sind das Gewürze und Würzsoßen, die kaum ins Gewicht fallen. Sieh bei allem anderen genauer hin.
 

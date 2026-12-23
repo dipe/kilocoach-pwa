@@ -140,7 +140,7 @@ Schemaänderungen bekommen in `src/data/db.ts` eine neue `version(n)`. Bestehend
 ### `src/ui`
 
 - **Bildschirme:** `DashboardScreen`, `DayCheckScreen`, `WeeksScreen`, `MealsScreen`, `ActivitiesScreen`, `WeightScreen`, `ProfileScreen`, `TargetScreen`, `SettingsScreen` (mit `AiSection`), `ActivityTypesScreen`, `Onboarding`
-- **Unterseiten und Teile der Mahlzeiten:** `DishList`, `DrinksTab`, `DrinkTypesScreen`, `MealPage`, `RecipePage`, `FoodDialog`, `PhotoScreen`, `BarcodeScreen`
+- **Unterseiten und Teile der Mahlzeiten:** `DishList`, `DrinksTab`, `DrinkTypesScreen`, `MealPage`, `RecipePage`, `CopyText`, `FoodDialog`, `PhotoScreen`, `BarcodeScreen`
 - **Grafik (SVG):** `Ring`, `WeekFan`, `WeightChart`, `StreakCard`, `icons`
 - **Bausteine:** `Dialog`, `Snackbar`, `Stepper`, `TextField`, `NumberField`, `DayNavigator`, `MealForm`, `ProfileFormFields`, `BackupReminder`
 - **Anleitung:** `Manual` (Seite, „?“ und Hilfefenster), `help.ts` (welcher Abschnitt zu welcher Seite gehört)

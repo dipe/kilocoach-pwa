@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mealKcal } from "./composition";
 import { parseFoodTable } from "./food";
-import { type ParsedRecipe, type Recipe, candidatesOf, choicePrompt, itemsKcal, parseChoices, parseRecipe, portionKcal, portionMeal, recipeLines, recipeOf, recipePrompt, recipeText, unusedLines } from "./recipe";
+import { type ParsedRecipe, type Recipe, candidatesOf, choicePrompt, dishText, itemsKcal, parseChoices, parseServings, parseRecipe, portionKcal, portionMeal, recipeLines, recipeOf, recipePrompt, recipeText, unusedLines } from "./recipe";
 
 const foods = parseFoodTable(readFileSync("public/bls_4_0.tsv", "utf8"));
 const TEXT = "Zutaten für 4 Personen:\n\n* 1 Gemüsezwiebel \n* 500 g Rindergulasch\n* 2 EL Öl\n* Salz und Harissa\n* 100 g Couscous";
@@ -76,12 +76,27 @@ describe("Rechnen und Text", () => {
     r.items.push({ id: "x", line: null, name: "Butter", grams: 1500, kcalPer100g: 700, source: "USER", blsCode: null });
     const text = recipeText(r);
     expect(text).toContain("* 500 g Rindergulasch [500 g, 640 kcal]\n* 2 EL Öl [20 g, 180 kcal]\n* Salz und Harissa [7 g, 3 kcal, geschätzt]\n");
-    expect(text).toMatch(/\n\* Butter \[1\.500 g, 10\.500 kcal\]\n\nKilocoach: gesamt 11\.\d{3} kcal, pro Portion 2\.\d{3} kcal \(4 Portionen\)$/);
-    expect(recipeLines(text)).toEqual([...r.lines, "* Butter"]);
+    expect(text).toMatch(/\n\* 1500 g Butter \[10\.500 kcal\]\n\nKilocoach: gesamt 11\.\d{3} kcal, pro Portion 2\.\d{3} kcal \(4 Portionen\)$/);
+    expect(recipeLines(text)).toEqual([...r.lines, "* 1500 g Butter"]);
     expect(recipeText({ ...r, servings: null })).toMatch(/kcal$/);
     // Eigene eckige Klammern bleiben.
     expect(recipeLines("\n2 Eier [Bio]\r\n\n")).toEqual(["2 Eier [Bio]"]);
   });
+
+  it("Zutatenliste eines Gerichts, wieder einfügbar", () => {
+    const { components } = portionMeal("Gulasch", recipe().items, 4);
+    const text = dishText("Gulasch", components, 300, 4);
+    expect(text).toMatch(/^Gulasch\nZutaten für 4 Portionen:\n\* 200 g Speisezwiebel roh \[68 kcal\]\n\* 500 g Rind Gulasch \(Bug\) roh \[640 kcal\]\n/);
+    expect(text).toContain("* 4 g Harissa [4 kcal, geschätzt]\n");
+    // Von Hand eingetragene kcal gelten auch in der Summe.
+    expect(text).toMatch(/\n\nKilocoach: gesamt 1\.200 kcal, pro Portion 300 kcal \(4 Portionen\)$/);
+    const lines = recipeLines(text);
+    expect(lines.slice(0, 3)).toEqual(["Gulasch", "Zutaten für 4 Portionen:", "* 200 g Speisezwiebel roh"]);
+    expect(lines.at(-1)).toBe("* 100 g Couscous (Hartweizen) roh");
+    expect(dishText("A", [], 100, 1)).toContain("Zutaten für 1 Portion:");
+  });
+
+  it("Eingabe der Portionen", () => expect([" 4 ", "50", "0", "51", "2,5", "", "vier"].map(parseServings)).toEqual([4, 50, null, null, null, null, null]));
 
   it("nennt Zeilen ohne Zutat", () => expect(unusedLines(recipe())).toEqual(["Zutaten für 4 Personen:"]));
 });

@@ -8,7 +8,9 @@ import * as C from "../domain/composition";
 import { formatKcal, formatWhole } from "../domain/format";
 import { MAX_KCAL_PER_ENTRY, MIN_KCAL_PER_ENTRY, dishOriginOf, nameError, validateIntake } from "../domain/intake";
 import { DEFAULT_SETTINGS, type Dish, type IntakeEntry, type KcalSource } from "../domain/model";
+import { dishText } from "../domain/recipe";
 import type { LogicalDate } from "../domain/time";
+import { ServingsDialog, useCopyText } from "./CopyText";
 import { Dialog } from "./Dialog";
 import { FoodDialog, formatPer100g } from "./FoodDialog";
 import { nameErrorText, useAction } from "./MealForm";
@@ -69,7 +71,8 @@ function Editor({ draft, setDraft, date, onDone, onNotice }: EditorProps) {
   const { target, meal, name, kcalText, factors } = draft;
   const [clamped, setClamped] = useState<{ id: string; max: number } | null>(null);
   const [food, setFood] = useState<{ id: string; name: string } | "new" | null>(null);
-  const [confirm, setConfirm] = useState<"delete" | "replace" | null>(null);
+  const [confirm, setConfirm] = useState<"delete" | "replace" | "copy" | null>(null);
+  const { copy, dialog: copyDialog } = useCopyText(onNotice);
   const [touched, setTouched] = useState(false);
   const { run, error } = useAction();
 
@@ -203,6 +206,7 @@ function Editor({ draft, setDraft, date, onDone, onNotice }: EditorProps) {
         )}
         {error}
         <button className="primary full" type="submit">{target.kind === "copy" ? "Hinzufügen" : "Speichern"}</button>
+        {target.kind === "dish" && !empty && <button type="button" className="outlined full gap" disabled={!input} onClick={() => setConfirm("copy")}>Als Text kopieren</button>}
         <div className="side-actions gap">
           {target.kind !== "dish" && <button type="button" disabled={!input} onClick={() => void addToDishes(false)}>Zur Gerichteliste</button>}
           {target.kind === "entry" && <button type="button" className="danger" onClick={() => void remove()}>Löschen</button>}
@@ -221,6 +225,11 @@ function Editor({ draft, setDraft, date, onDone, onNotice }: EditorProps) {
             setFood(null);
           }} />
       )}
+      {confirm === "copy" && input && (
+        <ServingsDialog onClose={() => setConfirm(null)}
+          onServings={(n) => { setConfirm(null); void copy(dishText(input.name, meal.components, input.kcal, n)); }} />
+      )}
+      {copyDialog}
       {confirm === "replace" && (
         <Dialog title={`Gericht „${name.trim()}“ ersetzen?`} onClose={() => setConfirm(null)}>
           <p>Kalorien und Zutaten werden durch diesen Stand ersetzt. Bereits eingetragene Tage bleiben unverändert.</p>

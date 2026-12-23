@@ -11,9 +11,10 @@ import { formatKcal } from "../domain/format";
 import { MAX_KCAL_PER_ENTRY, MIN_KCAL_PER_ENTRY, nameError } from "../domain/intake";
 import { kcalFor } from "../domain/product";
 import {
-  MAX_ITEM_GRAMS, MAX_RECIPE_CHARS, MAX_SERVINGS, type Recipe, type RecipeItem, isServings, itemsKcal, portionKcal, portionMeal, recipeLines, recipeText,
+  MAX_ITEM_GRAMS, MAX_RECIPE_CHARS, type Recipe, type RecipeItem, itemsKcal, parseServings, portionKcal, portionMeal, recipeLines, recipeText,
   unusedLines,
 } from "../domain/recipe";
+import { SERVINGS_ERROR, useCopyText } from "./CopyText";
 import { Dialog } from "./Dialog";
 import { FoodDialog, formatPer100g } from "./FoodDialog";
 import { CommitNumber, SOURCE_LABEL } from "./MealPage";
@@ -107,7 +108,6 @@ function Review({ recipe, setRecipe, onBack, onNext, onDone, onNotice }: ReviewP
   const [touched, setTouched] = useState(false);
   const [replace, setReplace] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [copyText, setCopyText] = useState<string | null>(null);
   const { run, error } = useAction();
   const top = useRef<HTMLParagraphElement>(null);
   // Die Seite bleibt dieselbe, der Inhalt wechselt: von oben beginnen und den neuen Stand vorlesen lassen.
@@ -128,28 +128,14 @@ function Review({ recipe, setRecipe, onBack, onNext, onDone, onNotice }: ReviewP
     setReplace(errors?.name === "DUPLICATE");
     if (!errors) setSaved(true);
   });
-  const copy = async () => {
-    const result = recipeText(recipe);
-    try {
-      await navigator.clipboard.writeText(result);
-      onNotice({ text: "Text kopiert" });
-    } catch {
-      setCopyText(result);
-    }
-  };
+  const { copy, dialog: copyDialog } = useCopyText(onNotice);
 
   const total = <>Gesamt {formatKcal(itemsKcal(items))}{kcal !== null && <>, <strong>pro Portion {formatKcal(kcal)}</strong></>}</>;
-  const copyDialog = copyText !== null && (
-    <Dialog title="Text kopieren" onClose={() => setCopyText(null)}>
-      <div className="field"><textarea readOnly aria-label="Rezept mit Kalorien" value={copyText} onFocus={(e) => e.target.select()} /></div>
-      <div className="actions"><button onClick={() => setCopyText(null)}>Schließen</button></div>
-    </Dialog>
-  );
   if (saved) {
     return (
       <>
         <p ref={top} tabIndex={-1} className="sum">„{name.trim()}“ ist gespeichert. {total}</p>
-        <button className="primary full" onClick={() => void copy()}>Als Text kopieren</button>
+        <button className="primary full" onClick={() => void copy(recipeText(recipe))}>Als Text kopieren</button>
         <button className="outlined full gap" onClick={onNext}>Nächstes Rezept</button>
         <button className="outlined full gap" onClick={() => setSaved(false)}>Noch einmal bearbeiten</button>
         <button className="full gap" onClick={onDone}>Zur Liste</button>
@@ -163,8 +149,8 @@ function Review({ recipe, setRecipe, onBack, onNext, onDone, onNotice }: ReviewP
         <p ref={top} tabIndex={-1} className="muted">Prüfe Lebensmittel und Mengen, vor allem bei Öl, Fleisch und trockenen Zutaten. Die Mengen gelten für das ganze Rezept.</p>
         <TextField label="Name des Gerichts" value={name} enterKeyHint="done" error={touched ? nameErrorText(wrongName, "") : undefined} onChange={(t) => change({ name: t })} />
         <TextField label="Portionen" value={servingsText} inputMode="numeric" enterKeyHint="done"
-          error={servings === null && (touched || servingsText !== "") ? `Bitte eine Zahl von 1 bis ${MAX_SERVINGS} eingeben` : undefined}
-          onChange={(t) => { setServingsText(t); const n = /^\d+$/.test(t.trim()) ? Number(t) : NaN; change({ servings: isServings(n) ? n : null }); }} />
+          error={servings === null && (touched || servingsText !== "") ? SERVINGS_ERROR : undefined}
+          onChange={(t) => { setServingsText(t); change({ servings: parseServings(t) }); }} />
         <section className="card meal" aria-label="Zutaten">
           {items.map((i) => (
             <div key={i.id} className="component">
@@ -192,7 +178,7 @@ function Review({ recipe, setRecipe, onBack, onNext, onDone, onNotice }: ReviewP
         {kcal !== null && !kcalOk && <p className="error" role="alert">Eine Portion muss zwischen {MIN_KCAL_PER_ENTRY} und {MAX_KCAL_PER_ENTRY} kcal haben. Prüfe Portionen und Mengen.</p>}
         {error}
         <button className="primary full" type="submit">Als Gericht speichern</button>
-        <button type="button" className="outlined full gap" onClick={() => void copy()}>Als Text kopieren</button>
+        <button type="button" className="outlined full gap" onClick={() => void copy(recipeText(recipe))}>Als Text kopieren</button>
         <button type="button" className="full gap" onClick={onBack}>Zurück zum Text</button>
       </form>
       {food && (

@@ -26,7 +26,7 @@ export interface Recipe { name: string; servings: number | null; lines: string[]
 // ---- Text lesen und schreiben ----
 
 const TOTAL_PREFIX = "Kilocoach:";
-const NOTE = /\s*\[[\d.]+ g, [\d.]+ kcal(?:, geschätzt)?\]\s*$/;
+const NOTE = /\s*\[(?:[\d.]+ g, )?[\d.]+ kcal(?:, geschätzt)?\]\s*$/;
 
 /** Zeilen des Rezepts. Angaben, die [recipeText] angehängt hat, fallen weg, damit sich der Text wieder einfügen lässt. */
 export function recipeLines(text: string): string[] {
@@ -44,10 +44,23 @@ export function recipeText({ lines, items, servings }: Recipe): string {
     const own = items.filter((i) => i.line === line);
     return own.length > 0 ? text + note(own) : text;
   });
-  const added = items.filter((i) => i.line === null).map((i) => `* ${i.name}${note([i])}`);
-  const portion = servings ? `, pro Portion ${formatKcal(portionKcal(items, servings))} (${servings} ${servings === 1 ? "Portion" : "Portionen"})` : "";
-  return [...body, ...added, "", `${TOTAL_PREFIX} gesamt ${formatKcal(itemsKcal(items))}${portion}`].join("\n");
+  const added = items.filter((i) => i.line === null).map(itemLine);
+  return [...body, ...added, "", totalLine(itemsKcal(items), servings && { kcal: portionKcal(items, servings), servings })].join("\n");
 }
+
+/** Zutat ohne Zeile im Rezept. Das Gewicht steht vorn, damit es beim Wiedereinfügen erhalten bleibt. */
+const itemLine = (i: Food & { grams: number }): string =>
+  `* ${i.grams} g ${i.name} [${formatKcal(Math.round(kcalFor(i.grams, i.kcalPer100g)))}${i.source === "AI" ? ", geschätzt" : ""}]`;
+const portionsOf = (n: number): string => `${n} ${n === 1 ? "Portion" : "Portionen"}`;
+const totalLine = (total: number, portion: { kcal: number; servings: number } | null | 0): string =>
+  `${TOTAL_PREFIX} gesamt ${formatKcal(total)}${portion ? `, pro Portion ${formatKcal(portion.kcal)} (${portionsOf(portion.servings)})` : ""}`;
+
+/** Zutatenliste eines Gerichts für `servings` Portionen, wieder einfügbar. `kcal` ist der Wert einer Portion und kann von Hand eingetragen sein. */
+export const dishText = (name: string, components: readonly MealComponent[], kcal: number, servings: number): string => [
+  name, `Zutaten für ${portionsOf(servings)}:`,
+  ...components.filter((c) => c.grams > 0).map((c) => itemLine({ ...c, grams: c.grams * servings })),
+  "", totalLine(kcal * servings, { kcal, servings }),
+].join("\n");
 
 // ---- KI ----
 
@@ -129,6 +142,11 @@ export const unusedLines = ({ lines, items }: Recipe): string[] => lines.filter(
 // ---- Rechnen ----
 
 export const isServings = (n: number): boolean => Number.isInteger(n) && n >= 1 && n <= MAX_SERVINGS;
+/** Eingabe der Portionen; null, wenn ungültig. */
+export function parseServings(text: string): number | null {
+  const n = /^\d+$/.test(text.trim()) ? Number(text) : NaN;
+  return isServings(n) ? n : null;
+}
 export const itemsKcal = (items: readonly RecipeItem[]): number => Math.round(items.reduce((sum, i) => sum + kcalFor(i.grams, i.kcalPer100g), 0));
 
 /** Gericht für eine Portion. Die Gramm sind ganze Zahlen wie im Backup-Format, mindestens 1. */
