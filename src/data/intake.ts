@@ -7,6 +7,9 @@ import { type KilocoachDb, db } from "./db";
 
 interface Context { database?: KilocoachDb; now?: number }
 
+/** Gespeichert werden nur änderbare Zusammensetzungen mit Zutaten. */
+const storable = (c: MealComposition | null | undefined) => (c?.editable && c.components.length > 0 ? c : null);
+
 function checked(name: string, kcal: number): IntakeInput {
   const { input } = validateIntake(name, String(kcal));
   if (!input) throw new RangeError("Ungültige Eingabe");
@@ -14,26 +17,30 @@ function checked(name: string, kcal: number): IntakeInput {
 }
 
 /** Trägt eine Mahlzeit für `date` ein; der Zeitstempel ist immer der Zeitpunkt der Eingabe. */
-export async function addManualIntake(date: LogicalDate, name: string, kcal: number, { source = "MANUAL", database = db, now = Date.now() }: Context & { source?: "MANUAL" | "BARCODE" } = {}): Promise<IntakeEntry> {
+export async function addManualIntake(date: LogicalDate, name: string, kcal: number, { source = "MANUAL", composition, database = db, now = Date.now() }: Context & { source?: "MANUAL" | "BARCODE"; composition?: MealComposition } = {}): Promise<IntakeEntry> {
   const at = new Date(now).toISOString();
   const entry: IntakeEntry = {
     id: crypto.randomUUID(), updatedAt: at, logicalDate: date, timestamp: at, ...checked(name, kcal), source,
-    dishId: null, drinkTypeId: null, liters: null, composition: null, drinkTaps: null,
+    dishId: null, drinkTypeId: null, liters: null, composition: storable(composition), drinkTaps: null,
   };
   await database.intake.add(entry);
   return entry;
 }
 
-/** Ändert nur Name und kcal; Tag, Zeitpunkt, Quelle und Zutaten bleiben. */
-export async function editIntake(id: string, name: string, kcal: number, { database = db, now = Date.now() }: Context = {}): Promise<void> {
-  const changes = { ...checked(name, kcal), updatedAt: new Date(now).toISOString() };
+/** Ändert nur Name, kcal und, falls angegeben, die Zutaten; Tag, Zeitpunkt und Quelle bleiben. */
+export async function editIntake(
+  id: string, name: string, kcal: number, { composition, database = db, now = Date.now() }: Context & { composition?: MealComposition } = {},
+): Promise<void> {
+  const changes = { ...checked(name, kcal), ...(composition && { composition }), updatedAt: new Date(now).toISOString() };
   if ((await database.intake.where("id").equals(id).modify(changes)) === 0) throw new RangeError("Eintrag nicht gefunden");
 }
 
-/** „Noch einmal“ (D-113): Kopie mit neuer Id und aktueller Zeit am selben Tag; das Original bleibt. */
-export async function repeatIntake(source: IntakeEntry, name: string, kcal: number, { database = db, now = Date.now() }: Context = {}): Promise<IntakeEntry> {
+/** „Noch einmal“ (D-113): Kopie mit neuer Id und aktueller Zeit am selben Tag, auf Wunsch mit geänderten Zutaten; das Original bleibt. */
+export async function repeatIntake(
+  source: IntakeEntry, name: string, kcal: number, { composition: changed, database = db, now = Date.now() }: Context & { composition?: MealComposition } = {},
+): Promise<IntakeEntry> {
   const at = new Date(now).toISOString();
-  const composition = source.source !== "DRINK" && source.composition?.editable ? source.composition : null;
+  const composition = source.source === "DRINK" ? null : storable(changed ?? source.composition);
   const entry: IntakeEntry = { ...source, ...checked(name, kcal), id: crypto.randomUUID(), updatedAt: at, timestamp: at, composition };
   await database.intake.add(entry);
   return entry;
@@ -70,24 +77,33 @@ interface DishOptions {
   from?: IntakeEntry;
   /** Herkunft ohne Eintrag, z. B. direkt aus der Produktkarte. */
   origin?: DishOrigin;
+  /** Neue Zutaten; ohne Angabe behält ein geändertes Gericht seine. */
+  composition?: MealComposition;
+  /** Überschreibt ein gleichnamiges Gericht: kcal und Zutaten; Id, Name, Herkunft und letzte Nutzung bleiben. */
+  replace?: boolean;
 }
-const storable = (c: MealComposition | null | undefined) => (c?.editable && c.components.length > 0 ? c : null);
 
 /** Legt ein Gericht an oder ändert Name und kcal; schreibt nichts, wenn die Eingabe Fehler hat (auch bei doppeltem Namen). */
 export async function saveDish(
-  name: string, kcalText: string, { id, from, origin = "MANUAL" }: DishOptions = {}, { database = db, now = Date.now() }: Context = {},
+  name: string, kcalText: string, { id, from, origin = "MANUAL", composition, replace = false }: DishOptions = {}, { database = db, now = Date.now() }: Context = {},
 ): Promise<Validated<IntakeInput, IntakeErrors>> {
   const updatedAt = new Date(now).toISOString();
   return database.transaction("rw", database.dishes, async () => {
     const all = await database.dishes.toArray();
-    const result = validateIntake(name, kcalText, all, id);
+    const key = name.trim().toLowerCase();
+    const same = replace ? all.find((d) => d.name.trim().toLowerCase() === key) : undefined;
+    const result = validateIntake(name, kcalText, all, same?.id ?? id);
     if (!result.input) return result;
+    if (same) {
+      await database.dishes.put({ ...same, kcal: result.input.kcal, composition: storable(composition), updatedAt });
+      return result;
+    }
     if (id === undefined) {
       await database.dishes.add({
-        id: crypto.randomUUID(), updatedAt, ...result.input, lastUsedAt: null, composition: storable(from?.composition),
+        id: crypto.randomUUID(), updatedAt, ...result.input, lastUsedAt: null, composition: storable(composition ?? from?.composition),
         origin: from ? dishOriginOf(from.source) : origin, favorite: true,
       });
-    } else if ((await database.dishes.where("id").equals(id).modify({ ...result.input, updatedAt })) === 0) {
+    } else if ((await database.dishes.where("id").equals(id).modify({ ...result.input, ...(composition && { composition: storable(composition) }), updatedAt })) === 0) {
       throw new RangeError("Gericht nicht gefunden");
     }
     return result;

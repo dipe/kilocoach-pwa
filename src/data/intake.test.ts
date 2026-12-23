@@ -94,6 +94,29 @@ describe("Gerichte", () => {
   });
 });
 
+describe("Zutaten", () => {
+  const more: MealComposition = { ...composition, totalGrams: 300, components: [{ ...composition.components[0]!, grams: 300 }] };
+  it("neue Mahlzeit, ändern, kopieren", async () => {
+    const e = await addManualIntake(day, "Pasta", 300, { ...ctx(), composition });
+    expect(e).toMatchObject({ source: "MANUAL", composition });
+    await editIntake(e.id, "Pasta", 310, ctx());
+    expect((await entries())[0]).toMatchObject({ kcal: 310, composition });
+    await editIntake(e.id, "Pasta", 450, { ...ctx(), composition: more });
+    expect((await entries())[0]).toMatchObject({ kcal: 450, composition: more });
+    expect((await repeatIntake(e, "Pasta", 450, { ...ctx(T2), composition: more })).composition).toEqual(more);
+    expect((await addManualIntake(day, "Leer", 100, { ...ctx(), composition: { ...composition, components: [] } })).composition).toBeNull();
+  });
+  it("Gericht: ergänzen, behalten, ersetzen", async () => {
+    await database.dishes.put(dish("P", "Pasta", 700, { lastUsedAt: T1, origin: "PHOTO" }));
+    await saveDish("Pasta", "300", { id: "P", composition }, ctx());
+    expect(await database.dishes.get("P")).toMatchObject({ kcal: 300, composition });
+    expect((await saveDish("PASTA", "450", { composition: more }, ctx())).errors).toEqual({ name: "DUPLICATE" });
+    expect((await saveDish(" PASTA ", "450", { composition: more, replace: true }, ctx(T2))).errors).toBeNull();
+    expect(await database.dishes.toArray()).toEqual([dish("P", "Pasta", 450, { composition: more, lastUsedAt: T1, origin: "PHOTO", updatedAt: T2 })]);
+    expect((await saveDish("Pasta", "0", { replace: true }, ctx())).errors).toEqual({ kcal: "OUT_OF_RANGE" });
+  });
+});
+
 describe("Getränke", () => {
   const only = async (typeId: string, date = day) => (await entries(date)).find((e) => e.drinkTypeId === typeId)!;
 

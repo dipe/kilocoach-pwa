@@ -3,6 +3,7 @@
 import { isManualSteps, stepsToMinutes } from "../domain/activity";
 import { settingsAt } from "../domain/balance";
 import { BaseFactor, EnergyConstants, targetWeightRange } from "../domain/energy";
+import { PORTION_LARGE, PORTION_SMALL, PORTION_STEP, snapPortion } from "../domain/composition";
 import { type AppSettings, DEFAULT_SETTINGS, type SettingsPeriod } from "../domain/model";
 import { STEP_BASELINE_STEP, snapStepBaseline } from "../domain/settings";
 import type { LogicalDate } from "../domain/time";
@@ -60,6 +61,15 @@ export async function stepStepBaseline(today: LogicalDate, direction: 1 | -1, { 
       if (durationMin !== e.durationMin) await database.activities.put({ ...e, durationMin, updatedAt: new Date(now).toISOString() });
     }
   });
+}
+
+/** Ein 5-%-Schritt der kleinen (50 bis 95 %) oder großen Portion (105 bis 200 %, D-57). */
+export async function stepPortion(size: "small" | "large", direction: 1 | -1, { database = db, now = Date.now() }: Context = {}): Promise<void> {
+  const key = size === "small" ? "portionFactorSmall" : "portionFactorLarge";
+  const { min, max } = size === "small" ? PORTION_SMALL : PORTION_LARGE;
+  await database.transaction("rw", database.kv, () => updateSettings(database, now, (s) => ({
+    [key]: Math.min(Math.max(snapPortion(snapPortion(s[key]) + direction * PORTION_STEP), min), max),
+  })));
 }
 
 /** Ohne Änderung wird nicht geschrieben. */

@@ -10,12 +10,16 @@ import { Dialog } from "./Dialog";
 import { MealFields, useAction, useMealForm } from "./MealForm";
 import type { Notice } from "./Snackbar";
 import { TextField } from "./TextField";
+import { hrefTo, tabParams, useRoute } from "./hooks";
 import { Icon, OriginIcon, StarButton } from "./icons";
 
 export function DishList({ dishes, date, onNotice }: { dishes: Dish[]; date: LogicalDate; onNotice: (n: Notice) => void }) {
   const [edit, setEdit] = useState<Dish | "new" | null>(null);
   const [query, setQuery] = useState<string | null>(null);
   const { run, error } = useAction();
+  const { params } = useRoute();
+  /** Zutaten-Seite eines Gerichts; „neu“ legt eines an. */
+  const ingredients = (id: string, name = "") => hrefTo("mahlzeiten/zutaten", { ...tabParams(params), gericht: id, name });
   const { favorites, others } = splitDishes(dishes, query ?? "");
 
   const add = (dish: Dish) => run(async () => {
@@ -30,7 +34,7 @@ export function DishList({ dishes, date, onNotice }: { dishes: Dish[]; date: Log
         <span className="grow">{dish.name}<small>{formatKcal(dish.kcal)}{dish.composition && " · mit Zutaten"}</small></span>
       </button>
       <StarButton name={dish.name} favorite={dish.favorite} onToggle={() => void setDishFavorite(dish, !dish.favorite)} />
-      {editable && <button className="icon" aria-label={`${dish.name} bearbeiten`} onClick={() => setEdit(dish)}><Icon name="edit" /></button>}
+      {editable && <button className="icon" aria-label={`${dish.name} bearbeiten`} onClick={() => (dish.composition ? location.assign(ingredients(dish.id)) : setEdit(dish))}><Icon name="edit" /></button>}
     </li>
   );
 
@@ -49,12 +53,14 @@ export function DishList({ dishes, date, onNotice }: { dishes: Dish[]; date: Log
           <div className="actions"><button onClick={() => setQuery(null)}>Schließen</button></div>
         </Dialog>
       )}
-      {edit && <DishDialog dish={edit === "new" ? null : edit} onClose={() => setEdit(null)} />}
+      {edit && <DishDialog dish={edit === "new" ? null : edit} ingredients={ingredients} onClose={() => setEdit(null)} />}
     </>
   );
 }
 
-function DishDialog({ dish, onClose }: { dish: Dish | null; onClose: () => void }) {
+interface DialogProps { dish: Dish | null; ingredients: (id: string, name?: string) => string; onClose: () => void }
+
+function DishDialog({ dish, ingredients, onClose }: DialogProps) {
   const form = useMealForm(dish?.name, dish ? String(dish.kcal) : "");
   const [confirm, setConfirm] = useState(false);
   const { run, error } = useAction();
@@ -83,8 +89,10 @@ function DishDialog({ dish, onClose }: { dish: Dish | null; onClose: () => void 
     <Dialog key="edit" title={dish ? "Gericht bearbeiten" : "Neues Gericht"} onClose={onClose}>
       <form onSubmit={save}>
         <MealFields form={form} />
-        {dish?.composition && <p className="muted">Die Zutaten bleiben gespeichert, lassen sich hier aber noch nicht bearbeiten.</p>}
-        {dish && <div className="side-actions"><button type="button" className="danger" onClick={() => setConfirm(true)}>Löschen</button></div>}
+        <div className="side-actions">
+          {dish && <button type="button" className="danger" onClick={() => setConfirm(true)}>Löschen</button>}
+          <a className="text-link" href={dish ? ingredients(dish.id) : ingredients("neu", form.name.trim())}>Mit Zutaten</a>
+        </div>
         {error}
         <div className="actions">
           <button type="button" onClick={onClose}>Abbrechen</button>

@@ -8,7 +8,7 @@ import { minusDays, parseDate as d } from "../domain/time";
 import { setSteps } from "./activity";
 import { loadDaySummaries } from "./days";
 import { KilocoachDb, loadSettings, saveSettings } from "./db";
-import { setTargetDeficit, setTargetWeight, stepBaseFactor, stepStepBaseline } from "./settings";
+import { setTargetDeficit, setTargetWeight, stepBaseFactor, stepPortion, stepStepBaseline } from "./settings";
 
 const T0 = "2026-06-01T10:00:00.000Z";
 const T1 = "2026-06-10T10:00:00.000Z";
@@ -144,4 +144,19 @@ describe("Obergrenze des Zieldefizits", () => {
     await database.profile.clear();
     expect(await limit()).toBeNull();
   });
+});
+
+it("Portionsgrößen: 5-%-Schritte in den Grenzen", async () => {
+  const portions = async () => {
+    const s = (await loadSettings(database))!;
+    return [s.portionFactorSmall, s.portionFactorLarge];
+  };
+  await stepPortion("small", 1, ctx);
+  await stepPortion("large", -1, ctx);
+  expect(await portions()).toEqual([0.8, 1.2]);
+  for (let i = 0; i < 8; i++) {
+    await stepPortion("small", 1, ctx);
+    await stepPortion("large", -1, ctx);
+  }
+  expect(await portions()).toEqual([0.95, 1.05]);
 });

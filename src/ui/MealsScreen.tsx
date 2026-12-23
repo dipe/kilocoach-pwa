@@ -1,4 +1,4 @@
-// Mahlzeiten-Tab: Tag wählen, dann „Manuell“ (mit Tagesliste), „Liste“ (Gerichte) oder „Getränke“. Unterseiten: Getränke verwalten und Barcode. Foto und Zutaten-Editor folgen.
+// Mahlzeiten-Tab: Tag wählen, dann „Manuell“ (mit Tagesliste), „Liste“ (Gerichte) oder „Getränke“. Unterseiten: Getränke verwalten, Barcode, Mahlzeit mit Zutaten. Foto-Schätzung folgt.
 
 import { useLiveQuery } from "dexie-react-hooks";
 import { type FormEvent, useRef, useState } from "react";
@@ -14,9 +14,10 @@ import { Dialog } from "./Dialog";
 import { DishList } from "./DishList";
 import { DrinksTab, useDrinkHistory } from "./DrinksTab";
 import { DrinkTypesScreen } from "./DrinkTypesScreen";
+import { MealPage } from "./MealPage";
 import { MealFields, useAction, useMealForm } from "./MealForm";
 import { type Notice, Snackbar } from "./Snackbar";
-import { hrefTo, replaceRoute, setRouteParam, useRoute, useSelectedDay } from "./hooks";
+import { hrefTo, replaceRoute, setRouteParam, tabParams, useRoute, useSelectedDay } from "./hooks";
 import { Icon, OriginIcon } from "./icons";
 
 /** Reiter mit ihrem Wert in der Adresse. */
@@ -25,7 +26,8 @@ const MODES = [{ key: null, label: "Manuell" }, { key: "liste", label: "Liste" }
 /** `page` ist die offene Unterseite; Tag und Reiter bleiben dabei erhalten. */
 export function MealsScreen({ page }: { page: string | undefined }) {
   const day = useSelectedDay();
-  const tab = useRoute().params.get("reiter");
+  const { params } = useRoute();
+  const tab = params.get("reiter");
   const mode = MODES.find((m) => m.key === tab) ?? MODES[0]!;
   const [notice, setNotice] = useState<Notice | null>(null);
   const drinks = useDrinkHistory();
@@ -43,7 +45,17 @@ export function MealsScreen({ page }: { page: string | undefined }) {
     return (
       <>
         <p className="muted">Eintrag für {formatDate(date)}</p>
-        <BarcodeScreen date={date} onNotice={setNotice} onDone={() => replaceRoute("mahlzeiten", { tag: date === day.today ? null : date })} />
+        <BarcodeScreen date={date} onNotice={setNotice} onDone={() => replaceRoute("mahlzeiten", { tag: params.get("tag") })} />
+        <Snackbar notice={notice} onClose={() => setNotice(null)} />
+      </>
+    );
+  }
+  if (page === "zutaten") {
+    const isDish = params.has("gericht");
+    return (
+      <>
+        {!isDish && <p className="muted">Eintrag für {formatDate(date)}</p>}
+        <MealPage key={params.toString()} params={params} date={date} onNotice={setNotice} onDone={() => replaceRoute("mahlzeiten", tabParams(params))} />
         <Snackbar notice={notice} onClose={() => setNotice(null)} />
       </>
     );
@@ -75,6 +87,7 @@ function ManualTab({ date, entries, dishOrigins, onNotice }: ManualProps) {
   const nameRef = useRef<HTMLInputElement>(null);
   const { run, error } = useAction();
   const [edit, setEdit] = useState<IntakeEntry | null>(null);
+  const page = (path: string, more: Record<string, string> = {}) => hrefTo(`mahlzeiten/${path}`, { ...tabParams(params), ...more });
   const [repeat, setRepeat] = useState<IntakeEntry | null>(null);
 
   const add = (e: FormEvent) => {
@@ -101,19 +114,22 @@ function ManualTab({ date, entries, dishOrigins, onNotice }: ManualProps) {
         {error}
         <button className="primary full" type="submit">Hinzufügen</button>
       </form>
-      <a className="button gap" href={hrefTo("mahlzeiten/barcode", params)}>Barcode scannen</a>
+      <div className="two gap">
+        <a className="button" href={page("zutaten", { name: form.name.trim() })}>Mit Zutaten</a>
+        <a className="button" href={page("barcode")}>Barcode scannen</a>
+      </div>
       <h2 className="sum">Tagessumme: {formatKcal(sumKcal(entries))}</h2>
       {entries.length === 0 ? <p>Noch nichts erfasst</p> : (
         <ul className="card list">
           {entries.map((e) => (
             <li key={e.id}>
-              <button className="row" onClick={() => setEdit(e)}>
+              <button className="row" onClick={() => (e.composition ? location.assign(page("zutaten", { eintrag: e.id })) : setEdit(e))}>
                 <OriginIcon kind={originOf(e, dishOrigins)} />
                 <span className="grow">{e.name}{e.composition && <small>mit Zutaten</small>}</span>
                 <span className="value">{formatKcal(e.kcal)}</span>
               </button>
               {e.source === "DRINK" ? <span className="icon" /> : (
-                <button className="icon" aria-label={`${e.name} noch einmal hinzufügen`} onClick={() => setRepeat(e)}><Icon name="add" /></button>
+                <button className="icon" aria-label={`${e.name} noch einmal hinzufügen`} onClick={() => (e.composition ? location.assign(page("zutaten", { kopie: e.id })) : setRepeat(e))}><Icon name="add" /></button>
               )}
             </li>
           ))}
@@ -161,7 +177,6 @@ function EntryDialog({ entry, onClose, onNotice }: { entry: IntakeEntry; onClose
     <Dialog title="Eintrag bearbeiten" onClose={onClose}>
       <form onSubmit={save}>
         <MealFields form={form} />
-        {entry.composition && <p className="muted">Die Zutaten bleiben gespeichert, lassen sich hier aber noch nicht bearbeiten.</p>}
         <div className="side-actions">
           <button type="button" className="danger" onClick={() => void remove()}>Löschen</button>
           {canAddToDishes && <button type="button" disabled={dishResult !== null} onClick={() => void addToDishes()}>Zur Gerichteliste</button>}

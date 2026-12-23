@@ -36,6 +36,9 @@ export function hrefTo(path: string, params: Record<string, string | null | unde
   return `#/${path}${entries.length > 0 ? `?${new URLSearchParams(entries)}` : ""}`;
 }
 
+/** Nur Tag und Reiter: damit führen Unterseiten von „Mahlzeiten“ dorthin zurück, wo sie geöffnet wurden. */
+export const tabParams = (params: URLSearchParams) => ({ tag: params.get("tag"), reiter: params.get("reiter") });
+
 /** Ändert einen Parameter des offenen Bildschirms, ohne einen Schritt für die Zurück-Geste anzulegen. */
 export function setRouteParam(name: string, value: string | null) {
   const { path, params } = parseRoute(location.hash);

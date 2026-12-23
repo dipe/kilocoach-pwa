@@ -223,3 +223,23 @@ input[type="range"] { display: block; width: 100%; min-height: 48px; margin: 0; 
 
 .number { margin-top: 24px; }
 .scan { display: block; width: 100%; height: min(50dvh, 320px); border-radius: 12px; background: #000; object-fit: cover; }
+
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.two .button { padding: 0 8px; text-align: center; }
+.text-link { display: grid; place-items: center; min-height: 48px; margin-left: auto; padding: 0 12px; font-weight: 600; text-decoration: none; }
+.meal { padding: 4px 12px 12px; }
+.component { padding-bottom: 8px; border-bottom: 1px solid color-mix(in srgb, var(--fg) 12%, transparent); }
+.component .row { width: 100%; min-height: 48px; padding-inline: 0; }
+.component + .outlined, .meal > p + .outlined { margin-top: 12px; }
+.controls { display: flex; align-items: center; gap: 8px; }
+.controls .grow { flex: 1; }
+.controls strong { text-align: right; white-space: nowrap; }
+.number-input { width: 76px; min-height: 48px; padding: 0 12px; border: 1px solid var(--muted); border-radius: 12px; background: var(--card); color: var(--fg); font: inherit; text-align: right; }
+.number-input:disabled { opacity: 0.5; }
+.meal .icon[aria-pressed="false"] { color: var(--muted); }
+.total { margin-top: 12px; }
+.total p { margin: 8px 0 0; font-size: 0.9rem; }
+.portions { margin-bottom: 8px; }
+.portions button { padding: 8px 4px; }
+.portions small { display: block; font-weight: 400; font-size: 0.75rem; }
+.foods { max-height: 36dvh; margin-bottom: 12px; }

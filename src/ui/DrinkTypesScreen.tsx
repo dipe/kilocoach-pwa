@@ -1,12 +1,14 @@
-// „Getränke verwalten“ (D-78, D-110): anlegen, bearbeiten, löschen, Favoriten. Die Katalogsuche des Originals folgt mit der BLS-Suche in Phase 6.
+// „Getränke verwalten“ (D-78, D-110): anlegen, bearbeiten, löschen, Favoriten. Name und kcal lassen sich aus dem BLS übernehmen (D-106).
 
 import { type FormEvent, useState } from "react";
 import { deleteDrinkType, saveDrinkType, setDrinkTypeFavorite } from "../data/drinks";
 import {
-  ALLOWED_ML, DEFAULT_ML, type DrinkTypeErrors, MAX_KCAL_PER_LITER, MIN_KCAL_PER_LITER, byName, formatMl,
+  ALLOWED_ML, DEFAULT_ML, type DrinkTypeErrors, MAX_KCAL_PER_LITER, MAX_NAME_LENGTH, MIN_KCAL_PER_LITER, byName, formatMl,
 } from "../domain/intake";
+import { DRINK_GROUPS } from "../domain/food";
 import type { DrinkType } from "../domain/model";
 import { Dialog } from "./Dialog";
+import { FoodSearch } from "./FoodDialog";
 import { nameErrorText, useAction } from "./MealForm";
 import { TextField } from "./TextField";
 import { Icon, StarButton } from "./icons";
@@ -40,6 +42,7 @@ function DrinkTypeDialog({ type, onClose }: { type: DrinkType | null; onClose: (
   });
   const [errors, setErrors] = useState<DrinkTypeErrors>({});
   const [confirm, setConfirm] = useState(false);
+  const [catalog, setCatalog] = useState<string | null>(null);
   const { run, error } = useAction();
   const change = (changes: Partial<typeof form>) => {
     setForm({ ...form, ...changes });
@@ -71,9 +74,22 @@ function DrinkTypeDialog({ type, onClose }: { type: DrinkType | null; onClose: (
       </Dialog>
     );
   }
+  if (catalog !== null) {
+    return (
+      <Dialog key="catalog" title="Getränk im Katalog suchen" onClose={() => setCatalog(null)}>
+        <FoodSearch query={catalog} groups={DRINK_GROUPS} onQuery={setCatalog} onPick={(f) => {
+          // Ein Liter Getränk zählt als 1000 g.
+          change({ name: f.name.slice(0, MAX_NAME_LENGTH).trim(), kcalText: String(Math.round(f.kcalPer100g * 10)) });
+          setCatalog(null);
+        }} />
+        <div className="actions"><button onClick={() => setCatalog(null)}>Zurück</button></div>
+      </Dialog>
+    );
+  }
   return (
     <Dialog key="edit" title={type ? "Getränk bearbeiten" : "Neues Getränk"} onClose={onClose}>
       <form onSubmit={save}>
+        <button type="button" className="outlined full" onClick={() => setCatalog(form.name)}>Aus Katalog suchen</button>
         <TextField label="Name" value={form.name} enterKeyHint="next" error={nameErrorText(errors.name, "Dieses Getränk existiert bereits")}
           onChange={(name) => change({ name })} />
         <TextField label="kcal pro Liter" value={form.kcalText} inputMode="numeric" enterKeyHint="done"

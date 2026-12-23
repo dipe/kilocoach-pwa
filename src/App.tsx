@@ -16,7 +16,7 @@ import { SettingsScreen } from "./ui/SettingsScreen";
 import { TargetScreen } from "./ui/TargetScreen";
 import { WeightScreen } from "./ui/WeightScreen";
 import { WeeksScreen } from "./ui/WeeksScreen";
-import { hrefTo, useRoute } from "./ui/hooks";
+import { hrefTo, tabParams, useRoute } from "./ui/hooks";
 
 const TABS = [
   { path: "", label: "Start" },
@@ -27,7 +27,7 @@ const TABS = [
 ];
 
 /** Unterseiten, die ihr Tab selbst zeigt, damit dort der gewählte Tag erhalten bleibt. */
-const TAB_PAGES: Record<string, string> = { "mahlzeiten/getraenke": "Getränke verwalten", "mahlzeiten/barcode": "Barcode scannen", "aktivitaeten/typen": "Aktivitätstypen" };
+const TAB_PAGES: Record<string, string> = { "mahlzeiten/getraenke": "Getränke verwalten", "mahlzeiten/barcode": "Barcode scannen", "mahlzeiten/zutaten": "Mit Zutaten", "aktivitaeten/typen": "Aktivitätstypen" };
 /** Unterseiten von „Mehr“. */
 const MORE = [
   { path: "mehr/profil", label: "Profil", render: (profile: Profile) => <ProfileScreen profile={profile} /> },
@@ -78,7 +78,7 @@ function Home({ profile }: { profile: Profile }) {
   return (
     <>
       <main className="content">
-        {(page || tabPage) && <a className="back" href={hrefTo(tab.path, tabPage ? params : {})}>‹ {tab.label}</a>}
+        {(page || tabPage) && <a className="back" href={hrefTo(tab.path, tabPage ? tabParams(params) : {})}>‹ {tab.label}</a>}
         {/* Die Startseite nennt in der Überschrift die laufende Woche. */}
         {(page || tab.path !== "") && <h1>{tabPage ?? page?.label ?? tab.label}</h1>}
         {page ? page.render(profile) : <TabContent path={tab.path} profile={profile} subpage={tabPage && path.split("/")[1]} />}

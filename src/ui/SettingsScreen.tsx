@@ -8,8 +8,9 @@ import {
   exportJson, importBackup, lastExportAt, markExported, previewBackup,
 } from "../data/backup";
 import { db, loadSettings } from "../data/db";
-import { stepBaseFactor, stepStepBaseline } from "../data/settings";
+import { stepBaseFactor, stepPortion, stepStepBaseline } from "../data/settings";
 import { settingsAt } from "../domain/balance";
+import { PORTION_LARGE, PORTION_SMALL, portionFactors } from "../domain/composition";
 import { BaseFactor, EnergyConstants } from "../domain/energy";
 import { formatDate, formatFactor, formatWhole } from "../domain/format";
 import { DEFAULT_SETTINGS } from "../domain/model";
@@ -29,10 +30,15 @@ export function SettingsScreen() {
   return (
     <>
       <CalculationSection />
+      <PortionSection />
       <DataSection />
       <section className="card stack">
         <h2>Quellen</h2>
         <p>Produktdaten: <a href="https://world.openfoodfacts.org" target="_blank" rel="noreferrer">Open Food Facts</a>, Lizenz ODbL</p>
+        <p>
+          Nährwerte: Max Rubner-Institut (2025): <a href="https://doi.org/10.25826/Data20251217-134202-0" target="_blank" rel="noreferrer">Bundeslebensmittelschlüssel (BLS)</a>,
+          Version 4.0 – Deutsche Nährstoffdatenbank. Karlsruhe. Lizenz CC BY 4.0. In Kilocoach sind nur die Energiewerte übernommen.
+        </p>
       </section>
     </>
   );
@@ -68,6 +74,28 @@ function CalculationSection() {
         </p>
       </section>
     </>
+  );
+}
+
+function PortionSection() {
+  const factors = useLiveQuery(async () => portionFactors((await loadSettings()) ?? DEFAULT_SETTINGS));
+  if (!factors) return null;
+  const sizes = [
+    { size: "small", label: "Klein", value: factors.small, ...PORTION_SMALL },
+    { size: "large", label: "Groß", value: factors.large, ...PORTION_LARGE },
+  ] as const;
+  return (
+    <section className="card stack">
+      <h2>Portionsgrößen</h2>
+      {sizes.map((s) => (
+        <div key={s.size}>
+          <p>{s.label}</p>
+          <Stepper label={`Portion ${s.label}`} value={`${Math.round(s.value * 100)} %`} canDecrease={s.value > s.min} canIncrease={s.value < s.max}
+            onStep={(direction) => stepPortion(s.size, direction)} />
+        </div>
+      ))}
+      <p className="muted">Gilt für „klein“ und „groß“ bei Mahlzeiten mit Zutaten; „mittel“ ist immer 100 %.</p>
+    </section>
   );
 }
 

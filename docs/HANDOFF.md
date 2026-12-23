@@ -37,23 +37,25 @@ Zielplattform vorerst nur **Chrome auf Android**. Kein Konto, kein eigener Serve
    - Aktivitäten: `src/domain/activity.ts`, `src/data/activity.ts`, `src/ui/ActivitiesScreen.tsx`, `src/ui/ActivityTypesScreen.tsx`
    - Zielmarke (Zieldefizit, Zielgewicht) und Einstellungen (Basisfaktor, Schritte-Sockel): `src/data/settings.ts`, `src/domain/settings.ts` (`deficitLimit`), `src/ui/TargetScreen.tsx`,
      `src/ui/SettingsScreen.tsx`. Änderungen gelten ab heute; der Sockel rechnet von Hand eingetragene Schritte von heute um (unter dem Sockel 0 Minuten, der Eintrag bleibt).
-     Aus dem Original fehlen Portionsgrößen und KI (Phase 6), Abend-Erinnerung und „Quellen“ (Phase 6, mit BLS)
-   - Noch nicht dabei: „Mit Zutaten“ und „Aus Katalog suchen“ (brauchen die BLS-Suche,
-     Phase 6). Zutaten aus importierten Sicherungen bleiben beim Bearbeiten erhalten, sind aber nicht änderbar
+     Aus dem Original fehlen die KI-Einstellungen (mit der Foto-KI) und die Abend-Erinnerung (Phase 7)
 5. Auswertung — **fertig** (Tagesringe, Wochenfächer, Streak, Wochenliste, Gewichtsdiagramm, Prognose)
    - Gewicht-Tab: `src/domain/chart.ts` (Zeiträume, Achsen, Datenreihen), `src/domain/forecast.ts` (Rechnung und Texte), `src/data/forecast.ts`, `src/ui/WeightChart.tsx` (SVG).
      Bewusste Abweichungen vom Original: Prognosen über 100 Jahre gelten als nicht erreichbar (sonst ungültiges Datum bei einem Defizit nahe 0); bei weniger als 0,4 kg Spanne
      zeigt die y-Achse rund 1 kg (im Original stimmte die Beschriftung bei einer einzelnen Messung wie 79,6 kg nicht); über ein Jahr trägt die x-Achse die Jahreszahl; Antippen zeigt die Tageswerte
    - `src/domain/weeks.ts` (Kategorien, Tageszellen, Fächer, Wochenkarten), `src/domain/streak.ts`, `src/domain/streakTexts.ts` (Texte unverändert aus dem Original),
      `src/ui/{WeekFan,StreakCard,WeeksScreen}.tsx`; Route `#/wochen`. Startseite und Wochenliste rechnen jedes Mal ab dem Starttag, auch mit gut drei Jahren Daten unter einer halben Sekunde
-6. Barcode — **fertig**; Zutaten-Editor mit BLS, Portionsgrößen und Foto-KI (größter Brocken) — offen
+6. Barcode, Zutaten mit BLS-Suche, Portionsgrößen, Getränke-Katalog — **fertig**; Foto-KI (größter Brocken) — offen
    - `src/domain/product.ts` (Antwort auswerten, Produktkarte), `src/data/products.ts` (Abfrage), `src/ui/scanner.ts` (Kamera, `BarcodeDetector`), `src/ui/BarcodeScreen.tsx`; Route `#/mahlzeiten/barcode`.
-     Browser ohne `BarcodeDetector` (Firefox, Safari) bieten nur die Eingabe der Nummer. Zu lange Produktnamen werden auf 60 Zeichen gekürzt. „Quellen“ in den Einstellungen nennt Open Food Facts; BLS dort ergänzen.
-     CORS von Open Food Facts geprüft (erlaubt jede Herkunft). Scannen mit echter Kamera auf dem Handy noch nicht bestätigt
+     Browser ohne `BarcodeDetector` (Firefox, Safari) bieten nur die Eingabe der Nummer. Zu lange Produktnamen werden auf 60 Zeichen gekürzt. „Quellen“ in den Einstellungen nennt Open Food Facts; BLS steht dort ebenfalls.
+     CORS von Open Food Facts geprüft (erlaubt jede Herkunft). Scannen auf dem Handy vom Nutzer bestätigt
+   - Zutaten: `src/domain/composition.ts` (Regeln R1–R9, D-102, D-104), `src/domain/food.ts` (Suche), `src/data/foodCatalog.ts` (lädt `public/bls_4_0.tsv`, im Precache, also offline), `src/ui/MealPage.tsx`, `src/ui/FoodDialog.tsx`.
+     Route `#/mahlzeiten/zutaten` mit `eintrag`, `kopie`, `gericht` (Id oder `neu`) oder nichts (neue Mahlzeit). Für die Foto-KI ist der Fallback ohne Zutaten schon eingebaut; `bestMatch` (strenger Abgleich) fehlt noch
+     Bewusste Abweichungen: eine Seite statt Vorschlag und Bearbeiten; neue Mahlzeiten werden beim Speichern neu verankert, sonst wären Portion und „Zurücksetzen“ später wirkungslos; die Suche ordnet alle Treffer statt nur der ersten 200
+     Wie im Original durchsucht der Getränke-Katalog nur die BLS-Gruppen N und P; reine Säfte (Gruppen F, G) und Milch (M) fehlen dort
 7. CSV-Export, Updates, Barrierefreiheit, optional Web Push — offen
 
 ## Nächster Schritt
-Phase 6 (Zutaten-Editor mit BLS, Foto-KI) oder Teile aus Phase 7 (CSV-Export). Vor dem Speichern eines API-Keys die gemeinsame Origin mit der Homepage klären (siehe oben).
+Phase 6 (Foto-KI) oder Teile aus Phase 7 (CSV-Export). Vor dem Speichern eines API-Keys die gemeinsame Origin mit der Homepage klären (siehe oben).
 
 ## Nützliche Stellen im Original
 - Formeln/Regeln: `core-domain/src/main/kotlin/de/apps/kilocoach/domain/` (time, energy, weight, balance, forecast, activity)

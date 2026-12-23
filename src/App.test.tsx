@@ -153,6 +153,45 @@ it("Barcode: Nummer eingeben, Produkt übernehmen, speichern", async () => {
   vi.unstubAllGlobals();
 });
 
+it("Mahlzeit mit Zutaten: anlegen, wieder öffnen, als Gericht speichern", async () => {
+  vi.stubGlobal("fetch", async () => new Response("code\tname\tkcal\nA1\tNudeln, roh\t350\nA2\tNudeln, gekocht\t150\nA3\tTomatensoße\t80\n"));
+  await onboard();
+  fireEvent.click(screen.getByRole("link", { name: "Mahlzeiten" }));
+  await screen.findByText("Noch nichts erfasst");
+  type("Name", "Pasta");
+  fireEvent.click(screen.getByRole("link", { name: "Mit Zutaten" }));
+  expect((await screen.findByLabelText<HTMLInputElement>("Name der Mahlzeit")).value).toBe("Pasta");
+  const add = async (query: string, food: RegExp, grams: string) => {
+    fireEvent.click(button("Zutat hinzufügen"));
+    type("Suche im BLS", query);
+    fireEvent.click(await screen.findByRole("button", { name: food }));
+    type("Wie viel Gramm? (1 bis 2000)", grams);
+    fireEvent.click(button("Hinzufügen"));
+  };
+  await add("nudel", /^Nudeln, gekocht/, "200");
+  await add("tomat", /^Tomatensoße/, "100");
+  expect(screen.getByLabelText<HTMLInputElement>("Kalorien (kcal)").value).toBe("380");
+  fireEvent.click(button("Speichern"));
+  expect(await screen.findByText("Tagessumme: 380 kcal")).toBeTruthy();
+  expect((await db.intake.toArray())[0]).toMatchObject({ name: "Pasta", source: "MANUAL", composition: { totalGrams: 300, baseline: { totalGrams: 300 } } });
+
+  // Öffnen: festes Gesamtgewicht verteilt den Rest; „Zur Gerichteliste“ zweimal fragt nach.
+  fireEvent.click(screen.getByRole("button", { name: /^(?!.*noch einmal).*Pasta/ }));
+  const nudeln = await screen.findByLabelText<HTMLInputElement>("Nudeln, gekocht: Gramm");
+  fireEvent.change(nudeln, { target: { value: "250" } });
+  fireEvent.blur(nudeln);
+  expect(screen.getByLabelText<HTMLInputElement>("Tomatensoße: Gramm").value).toBe("50");
+  fireEvent.click(button("Zur Gerichteliste"));
+  expect(await screen.findByText("Zur Gerichteliste hinzugefügt")).toBeTruthy();
+  fireEvent.click(button("Zur Gerichteliste"));
+  fireEvent.click(await screen.findByRole("button", { name: "Ersetzen" }));
+  expect(await screen.findByText("Gericht ersetzt")).toBeTruthy();
+  expect(await db.dishes.toArray()).toMatchObject([{ name: "Pasta", kcal: 415, composition: { totalGrams: 300 } }]);
+  fireEvent.click(button("Speichern"));
+  expect(await screen.findByText("Tagessumme: 415 kcal")).toBeTruthy();
+  vi.unstubAllGlobals();
+});
+
 it("Import: ungültige Datei wird abgelehnt, gültige erst nach der Vorschau übernommen", async () => {
   await onboard();
   const json = await exportJson();
