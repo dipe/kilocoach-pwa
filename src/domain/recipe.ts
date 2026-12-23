@@ -1,9 +1,11 @@
-// Rezept aus eingefügtem Text: Die KI ordnet jeder Zeile Lebensmittel und Gramm zu, die Brennwerte kommen aus dem BLS.
+// Rezept aus eingefügtem Text: Die KI liest je Zeile Lebensmittel und Gramm, die App sucht dazu ähnliche BLS-Einträge, die KI wählt daraus.
+// So kommen die Brennwerte aus dem BLS, auch wenn er das Lebensmittel anders nennt.
 // Gibt es im Original nicht. Gerechnet wird mit dem ganzen Rezept, gespeichert wird ein Gericht für eine Portion.
 
 import { type Food, type Meal, mealKcal, mealOf } from "./composition";
 import { firstObject, isObject, numberOf, textOf } from "./estimate";
-import { type IndexedFood, strictMatches } from "./food";
+import type { IndexedFood } from "./food";
+import { foodCandidates } from "./foodCandidates";
 import { formatKcal, formatWhole } from "./format";
 import { MAX_NAME_LENGTH } from "./intake";
 import type { MealComponent } from "./model";
@@ -53,8 +55,9 @@ export const recipePrompt = (lines: readonly string[]): string => `Unten steht e
 Regeln:
 - "servings": Zahl der Portionen oder Personen, wenn sie im Text steht, sonst null. "name": Name des Gerichts, wenn er im Text steht, sonst "".
 - "items": jede Zutat mit der Nummer ihrer Zeile ("line"). Nennt eine Zeile mehrere Zutaten, gib jede einzeln an. Bei Alternativen ("oder") nimm die erste. Zubereitungsschritte, Überschriften und Angaben ohne Zutat lässt du weg.
-- "names": ein bis drei Bezeichnungen des Lebensmittels, die beste zuerst, wie im Bundeslebensmittelschlüssel und ohne Marken, Farben und Größen, z. B. ["Karotte roh"], ["Rind Gulasch roh"], ["Speisezwiebel roh", "Zwiebel roh"], ["Rapsöl"], ["Tomate Konserve"].
-- Nenne den Zustand, in dem die Zutat abgewogen wird: rohes Fleisch und Gemüse sowie trockene Nudeln, Reis, Hülsenfrüchte und Getreide sind "roh", Trockenobst ist "getrocknet".
+- "names": ein bis drei Bezeichnungen des Lebensmittels, die beste zuerst, wie im Bundeslebensmittelschlüssel und ohne Marken und Größen, z. B. ["Karotte roh"], ["Rind Gulasch roh"], ["Speisezwiebel roh"], ["Gemüsepaprika rot roh"], ["Bleichsellerie roh", "Staudensellerie roh"], ["Tomate Konserve"].
+- Dort heißen Nudeln "Teigwaren eifrei roh" (Spaghetti, Penne) oder "Eierteigwaren roh", Sahne "Schlagsahne mind. 30 % Fett", Zucker "Zucker weiß", Rohrzucker "Zucker braun", Milch "Milch fettarm" oder "Vollmilch", Mehl "Weizen Mehl Type 405", Eier "Hühnerei roh". Steht nur "Öl" da, nimm "Rapsöl".
+- Nenne den Zustand, in dem die Zutat abgewogen wird: rohes Fleisch und Gemüse sowie trockene Nudeln, Reis, Couscous, Hülsenfrüchte und Getreide sind "roh", Trockenobst und Gewürze "getrocknet", Ware aus Dose oder Glas "Konserve".
 - "grams": essbares Gewicht in Gramm für das ganze Rezept, nicht pro Portion. Rechne Stück, EL, TL, Bund, Dose, ml usw. um (1 EL Öl = 10 g, 1 TL = 5 g). Fehlt die Menge, z. B. bei Salz oder Öl zum Braten, schätze eine übliche.
 - "kcalPer100g": Brennwert dieses Lebensmittels in diesem Zustand.
 Antworte ausschließlich mit JSON, ohne Erklärung und ohne Markdown, genau in dieser Form:
@@ -80,21 +83,44 @@ export function parseRecipe(text: string, lineCount: number): ParsedRecipe | nul
     : { name: textOf(obj.name).slice(0, MAX_NAME_LENGTH).trim(), servings: servings !== null && isServings(servings) ? servings : null, items };
 }
 
-/** So weit darf ein BLS-Wert vom Richtwert der KI abweichen. Darüber ist es meist ein anderes Lebensmittel oder roh statt gekocht. */
-const plausible = (a: number, b: number) => Math.abs(a - b) <= Math.max(40, 0.35 * Math.max(a, b));
+/** Zu jeder Zutat die BLS-Einträge, aus denen die KI wählen darf. */
+export const candidatesOf = ({ items }: ParsedRecipe, lines: readonly string[], foods: readonly IndexedFood[]): IndexedFood[][] =>
+  items.map((i) => foodCandidates(foods, i.names, lines[i.line]!));
 
-/** Erster passender BLS-Eintrag mit plausiblem Brennwert; sonst gilt der Wert der KI. */
-export function resolveFood({ names, kcalPer100g }: Pick<ParsedItem, "names" | "kcalPer100g">, foods: readonly IndexedFood[]): Food {
-  for (const name of names) {
-    const match = strictMatches(foods, name).find((f) => plausible(f.kcalPer100g, kcalPer100g));
-    if (match) return { name: match.name, kcalPer100g: match.kcalPer100g, source: "BLS", blsCode: match.code };
-  }
-  return { name: names[0]!, kcalPer100g, source: "AI", blsCode: null };
+export const choicePrompt = ({ items }: ParsedRecipe, lines: readonly string[], candidates: readonly IndexedFood[][]): string => `Unten stehen Zutaten eines Rezepts, jeweils mit Einträgen aus einer Nährwerttabelle. Wähle zu jeder Zutat den Eintrag, der dasselbe Lebensmittel im selben Zustand beschreibt.
+Regeln:
+- Es zählt der Zustand beim Abwiegen: Rohes bleibt roh. Trockene Ware (Nudeln, Reis, Hülsenfrüchte, Couscous) heißt in der Tabelle "roh" oder "reif", nicht "gekocht". Ware aus Dose oder Glas heißt "Konserve"; fehlt sie, nimm "gekocht".
+- Flüssiges ist kein Pulver: Fertige Brühe ist nicht Brühwürfel oder Pulver, Instantbrühe schon.
+- Namen dürfen abweichen, wenn dasselbe gemeint ist: Staudensellerie = Bleichsellerie, Paprikaschote = Gemüsepaprika, Eiweiß = Eiklar, Rohrzucker = Zucker braun.
+- Sorte, Teilstück oder Fettgehalt dürfen abweichen, wenn nichts Genaueres da ist und der Brennwert ähnlich ist. Ohne nähere Angabe nimm die schlichteste, gebräuchlichste Sorte.
+- Ist kein Eintrag dasselbe oder ein sehr ähnliches Lebensmittel, antworte mit null, z. B. bei Kreuzkümmel oder Fischsoße: Ein falscher Eintrag ist schlimmer als keiner. Zucker, Salz, Butter, Senf und Ähnliches haben immer einen passenden Eintrag.
+Antworte ausschließlich mit JSON in dieser Form, mit einem Wert je Zutat: {"1": "G543100", "2": null}
+
+${items.map((item, i) => [
+    `Zutat ${i + 1}: ${lines[item.line]!.replace(/^[\s*•–-]+/, "").trim()} → ${item.names.join(" / ")}`,
+    ...candidates[i]!.map((f) => `${f.code} ${f.name}, ${formatWhole(f.kcalPer100g)} kcal`),
+  ].join("\n")).join("\n\n")}`;
+
+/** Gewählter Eintrag je Zutat. Codes, die nicht zur Auswahl standen, zählen nicht; null, wenn die Antwort gar keine Auswahl enthält. */
+export function parseChoices(text: string, candidates: readonly IndexedFood[][]): (IndexedFood | null)[] | null {
+  const obj = firstObject(text);
+  if (!obj || !candidates.some((_, i) => String(i + 1) in obj)) return null;
+  return candidates.map((own, i) => own.find((f) => f.code === obj[String(i + 1)]) ?? null);
 }
 
-export const recipeOf = (parsed: ParsedRecipe, lines: string[], foods: readonly IndexedFood[]): Recipe => ({
+/** Fängt grobe Verwechslungen wie Brühpulver statt Brühe ab. Enger geht es nicht: Auch der Richtwert der KI liegt oft daneben. */
+const isFarOff = (a: number, b: number) => Math.abs(a - b) > 40 && Math.max(a, b) > 4 * Math.min(a, b);
+
+/** `choices` ist die Auswahl je Zutat; ohne passenden Eintrag gilt der Brennwert der KI. */
+export const recipeOf = (parsed: ParsedRecipe, lines: string[], choices: readonly (IndexedFood | null)[]): Recipe => ({
   name: parsed.name, servings: parsed.servings, lines,
-  items: parsed.items.map((p, i) => ({ id: `r${i}`, line: p.line, grams: p.grams, ...resolveFood(p, foods) })),
+  items: parsed.items.map(({ line, grams, names, kcalPer100g }, i) => {
+    const food = choices[i];
+    const own: Food = food && !isFarOff(food.kcalPer100g, kcalPer100g)
+      ? { name: food.name, kcalPer100g: food.kcalPer100g, source: "BLS", blsCode: food.code }
+      : { name: names[0]!, kcalPer100g, source: "AI", blsCode: null };
+    return { id: `r${i}`, line, grams, ...own };
+  }),
 });
 
 /** Nicht leere Zeilen, zu denen es keine Zutat gibt: Überschriften, Zubereitung oder etwas, das die KI übersehen hat. */

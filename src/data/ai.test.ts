@@ -1,7 +1,8 @@
 // Portiert aus OpenRouterEstimatorTest, GeminiEstimatorTest und ActiveModelEstimatorTest.
 import "fake-indexeddb/auto";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DEFAULT_AI_MODELS, type AiModel } from "../domain/aiModels";
+import { indexFood } from "../domain/food";
 import { analyzeRecipe, deleteApiKey, deleteModel, estimatePhoto, loadAiSettings, saveApiKey, saveNewModel, setActiveModel } from "./ai";
 import { exportJson, importBackup } from "./backup";
 import { KilocoachDb } from "./db";
@@ -141,21 +142,47 @@ it("Sicherung enthält keinen Key, ein Import lässt ihn stehen", async () => {
   expect(JSON.stringify(await database.safetyBackups.toArray())).not.toContain("sk-geheim-123");
 });
 
-it("Rezept: nur Text, kein Bild, Key nur im Kopf", async () => {
-  const items = [{ line: 1, names: ["Rapsöl"], grams: 20, kcalPer100g: 900 }];
-  const text = JSON.stringify({ name: "", servings: 2, items });
-  const recipe = { name: "", servings: 2, items: [{ ...items[0], line: 0 }] };
-  await saveApiKey("OPENROUTER", "geheim-1", { database });
-  let mock = answer(openRouter(text));
-  expect(await analyzeRecipe(["2 EL Öl"], { database })).toEqual({ kind: "SUCCESS", recipe });
-  const sent = String(mock.mock.calls[0]![1]!.body);
-  expect(sent).toContain("1: 2 EL Öl");
-  expect(sent).not.toMatch(/image|geheim-1/);
-  await saveApiKey("GEMINI", "geheim-2", { database });
-  await setActiveModel(GEM, { database });
-  mock = answer(gemini(text));
-  expect(await analyzeRecipe(["2 EL Öl"], { database })).toEqual({ kind: "SUCCESS", recipe });
-  expect(String(mock.mock.calls[0]![1]!.body)).not.toMatch(/inline_data|geheim-2/);
-  answer(gemini('{"items":[]}'));
-  expect(await analyzeRecipe(["Hallo"], { database })).toMatchObject({ kind: "FAILURE", failure: "INVALID_RESPONSE" });
+describe("Rezept", () => {
+  const OIL = indexFood({ code: "Q180000", name: "Rapsöl/Rüböl", kcalPer100g: 900 });
+  const read = JSON.stringify({ name: "", servings: 2, items: [{ line: 1, names: ["Rapsöl"], grams: 20, kcalPer100g: 880 }] });
+  const recipe = (own: object) => ({ kind: "SUCCESS", recipe: { name: "", servings: 2, lines: ["2 EL Öl"], items: [{ id: "r0", line: 0, grams: 20, ...own }] } });
+  const answers = (...responses: { status?: number; body: string }[]) => {
+    const mock = vi.fn<typeof fetch>();
+    for (const { status = 200, body } of responses) mock.mockResolvedValueOnce(new Response(body, { status }));
+    vi.stubGlobal("fetch", mock);
+    return mock;
+  };
+  const bodyOf = (mock: ReturnType<typeof answers>, n: number) => String(mock.mock.calls[n]![1]!.body);
+
+  it("liest die Zutaten, dann wählt die KI aus BLS-Einträgen; nur Text, Key nur im Kopf", async () => {
+    for (const [provider, model, wrap] of [["OPENROUTER", OR, openRouter], ["GEMINI", GEM, gemini]] as const) {
+      await saveApiKey(provider, "geheim-1", { database });
+      await setActiveModel(model, { database });
+      const mock = answers({ body: wrap(read) }, { body: wrap('{"1":"Q180000"}') });
+      expect(await analyzeRecipe(["2 EL Öl"], [OIL], { database })).toEqual(recipe({ name: OIL.name, kcalPer100g: 900, source: "BLS", blsCode: OIL.code }));
+      expect(mock).toHaveBeenCalledTimes(2);
+      expect(bodyOf(mock, 0)).toContain("1: 2 EL Öl");
+      expect(bodyOf(mock, 1)).toContain("Q180000 Rapsöl/Rüböl, 900 kcal");
+      for (const n of [0, 1]) expect(bodyOf(mock, n)).not.toMatch(/image|inline_data|geheim-1/);
+    }
+  });
+
+  it("ohne Nährwerttabelle gelten die Werte der KI", async () => {
+    await saveApiKey("GEMINI", "geheim-1", { database });
+    await setActiveModel(GEM, { database });
+    const mock = answers({ body: gemini(read) });
+    expect(await analyzeRecipe(["2 EL Öl"], [], { database })).toEqual(recipe({ name: "Rapsöl", kcalPer100g: 880, source: "AI", blsCode: null }));
+    expect(mock).toHaveBeenCalledTimes(1);
+  });
+
+  it("ein Fehler in einem der beiden Schritte ist ein Fehler", async () => {
+    await saveApiKey("GEMINI", "geheim-1", { database });
+    await setActiveModel(GEM, { database });
+    answers({ body: gemini('{"items":[]}') });
+    expect(await analyzeRecipe(["Hallo"], [OIL], { database })).toMatchObject({ kind: "FAILURE", failure: "INVALID_RESPONSE" });
+    answers({ body: gemini(read) }, { status: 429, body: "{}" });
+    expect(await analyzeRecipe(["2 EL Öl"], [OIL], { database })).toMatchObject({ kind: "FAILURE", failure: "RATE_LIMITED" });
+    answers({ body: gemini(read) }, { body: gemini("{}") });
+    expect(await analyzeRecipe(["2 EL Öl"], [OIL], { database })).toMatchObject({ kind: "FAILURE", failure: "INVALID_RESPONSE" });
+  });
 });

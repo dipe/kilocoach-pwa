@@ -159,11 +159,6 @@ function isPlainMatch(q: readonly string[], { name, words }: IndexedFood): boole
  * Der Suchbegriff darf nicht nur Beilage oder Teil eines anderen Lebensmittels sein.
  */
 export function bestMatch(foods: readonly IndexedFood[], name: string): IndexedFood | null {
-  return strictMatches(foods, name, 1)[0] ?? null;
-}
-
-/** Wie [bestMatch], aber alle Treffer in ihrer Rangfolge. */
-export function strictMatches(foods: readonly IndexedFood[], name: string, limit = SEARCH_LIMIT): IndexedFood[] {
   const q = wordsOf(normalizeFoodName(name));
-  return q.length === 0 ? [] : ranked(foods, q, startCost, { limit, only: (f) => isPlainMatch(q, f) });
+  return q.length === 0 ? null : (ranked(foods, q, startCost, { limit: 1, only: (f) => isPlainMatch(q, f) })[0] ?? null);
 }

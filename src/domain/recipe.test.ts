@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { mealKcal } from "./composition";
 import { parseFoodTable } from "./food";
-import { type Recipe, itemsKcal, parseRecipe, portionKcal, portionMeal, recipeLines, recipeOf, recipePrompt, recipeText, resolveFood, unusedLines } from "./recipe";
+import { type ParsedRecipe, type Recipe, candidatesOf, choicePrompt, itemsKcal, parseChoices, parseRecipe, portionKcal, portionMeal, recipeLines, recipeOf, recipePrompt, recipeText, unusedLines } from "./recipe";
 
 const foods = parseFoodTable(readFileSync("public/bls_4_0.tsv", "utf8"));
 const TEXT = "Zutaten für 4 Personen:\n\n* 1 Gemüsezwiebel \n* 500 g Rindergulasch\n* 2 EL Öl\n* Salz und Harissa\n* 100 g Couscous";
@@ -15,24 +15,35 @@ const ANSWER = JSON.stringify({
 });
 const recipe = (): Recipe => {
   const lines = recipeLines(TEXT);
-  return { ...recipeOf(parseRecipe(ANSWER, lines.length)!, lines, foods), name: "Gulasch" };
+  const parsed = parseRecipe(ANSWER, lines.length)!;
+  const chosen = ["Speisezwiebel roh", "Rind Gulasch (Bug) roh", "Rapsöl/Rüböl", "Speisesalz/Siedesalz/Tafelsalz", null, "Couscous (Hartweizen) roh"];
+  return { ...recipeOf(parsed, lines, chosen.map((n) => foods.find((f) => f.name === n) ?? null)), name: "Gulasch" };
 };
 
 describe("Lebensmittel zuordnen", () => {
-  it.each([
-    [["Rind Gulasch roh"], 130, "Rind Gulasch (Bug) roh", 128],
-    [["Karotte roh"], 40, "Karotte/Möhre, roh", 40],
-    [["Aprikose getrocknet"], 240, "Aprikose getrocknet", 216],
-    [["Couscous roh"], 350, "Couscous (Hartweizen) roh", 350],
-    [["Tomate Konserve"], 22, "Tomate Konserve", 19],
-    [["Gibtesnicht", "Rapsöl"], 880, "Rapsöl/Rüböl", 900],
-  ])("%s", (names, kcalPer100g, name, kcal) => expect(resolveFood({ names, kcalPer100g }, foods)).toMatchObject({ name, kcalPer100g: kcal, source: "BLS" }));
+  const parsed = (names: string[], kcalPer100g = 100): ParsedRecipe => ({ name: "", servings: 4, items: [{ line: 0, names, grams: 10, kcalPer100g }] });
+  const named = (name: string) => foods.find((f) => f.name === name)!;
 
-  it("verwirft Treffer mit ganz anderem Brennwert", () => {
-    // „Öl“ träfe sonst „Sambal Oelek“ (55 kcal), „Couscous“ den gekochten (156 kcal).
-    expect(resolveFood({ names: ["Öl"], kcalPer100g: 900 }, foods).name).not.toContain("Sambal");
-    expect(resolveFood({ names: ["Couscous"], kcalPer100g: 350 }, foods).kcalPer100g).toBe(350);
-    expect(resolveFood({ names: ["Harissa"], kcalPer100g: 100 }, foods)).toEqual({ name: "Harissa", kcalPer100g: 100, source: "AI", blsCode: null });
+  it("die KI bekommt Zeile, Bezeichnungen und Einträge", () => {
+    const own = parsed(["Paprika roh"]);
+    const prompt = choicePrompt(own, ["* 2 rote Paprikaschoten "], candidatesOf(own, ["* 2 rote Paprikaschoten "], foods));
+    expect(prompt).toContain("\nZutat 1: 2 rote Paprikaschoten → Paprika roh\n");
+    expect(prompt).toContain("\nG543100 Gemüsepaprika rot, roh, 36 kcal");
+  });
+
+  it("nur angebotene Codes zählen", () => {
+    const candidates = [[named("Gemüsepaprika rot, roh")], [named("Couscous (Hartweizen) roh")], [named("Meersalz")]];
+    expect(parseChoices('{"1":"G543100","2":"G543100","3":null}', candidates)).toEqual([candidates[0]![0], null, null]);
+    for (const bad of ["", "kein JSON", "{}", '{"items":[]}']) expect(parseChoices(bad, candidates)).toBeNull();
+  });
+
+  it("BLS-Wert, sonst der Wert der KI", () => {
+    const resolve = (kcal: number, choice: string | null) => recipeOf(parsed(["X"], kcal), ["x"], [choice === null ? null : named(choice)]).items[0];
+    expect(resolve(21, "Gemüsepaprika rot, roh")).toMatchObject({ name: "Gemüsepaprika rot, roh", kcalPer100g: 36, source: "BLS", blsCode: "G543100" });
+    // Die KI schätzt Pinkel viel zu hoch; der BLS gilt trotzdem.
+    expect(resolve(450, "Bremer Pinkel (Grützwurst)")).toMatchObject({ kcalPer100g: 123, source: "BLS" });
+    expect(resolve(6, "Hühner Bouillon/Brühe/Suppe (Brühwürfel, Pulver)")).toMatchObject({ name: "X", kcalPer100g: 6, source: "AI", blsCode: null });
+    expect(resolve(100, null)).toMatchObject({ name: "X", source: "AI" });
   });
 });
 

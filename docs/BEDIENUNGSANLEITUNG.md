@@ -358,7 +358,7 @@ Aus einer Zutatenliste, zum Beispiel aus deiner Rezeptsammlung, wird ein Gericht
 5. Tippe auf **„Als Gericht speichern“**. Gibt es den Namen schon, fragt die App, ob sie das Gericht ersetzen soll. So übernimmst du geänderte Rezepte.
 6. **„Als Text kopieren“** kopiert dein Rezept, ergänzt um Gramm und kcal je Zeile und die Summen. Das kannst du in deine Sammlung einfügen. **„Nächstes Rezept“** macht mit dem nächsten weiter.
 
-**Woher die Kalorien kommen:** Aus dem BLS, soweit es das Lebensmittel dort gibt. Sonst steht **„KI-Schätzung“** dabei, im kopierten Text „geschätzt“. Sieh dort genauer hin.
+**Woher die Kalorien kommen:** Aus dem BLS, soweit es das Lebensmittel dort gibt. Er nennt manches anders als dein Rezept, etwa „Bleichsellerie“ statt „Staudensellerie“ oder „Gemüsepaprika“ statt „Paprikaschote“. Was dort fehlt, trägt **„KI-Schätzung“**, im kopierten Text „geschätzt“. Meist sind das Gewürze und Würzsoßen, die kaum ins Gewicht fallen. Sieh bei allem anderen genauer hin.
 
 **Worauf du achten solltest:** Bei Öl, Fleisch, Nudeln und Reis machen Fehler am meisten aus. Nudeln, Reis und Couscous werden trocken gewogen, müssen also als „roh“ zugeordnet sein. Mengen wie „1 Zwiebel“ sind geschätzt.
 

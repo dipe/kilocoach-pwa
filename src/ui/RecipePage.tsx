@@ -11,8 +11,8 @@ import { formatKcal } from "../domain/format";
 import { MAX_KCAL_PER_ENTRY, MIN_KCAL_PER_ENTRY, nameError } from "../domain/intake";
 import { kcalFor } from "../domain/product";
 import {
-  MAX_ITEM_GRAMS, MAX_RECIPE_CHARS, MAX_SERVINGS, type Recipe, type RecipeItem, isServings, itemsKcal, portionKcal, portionMeal, recipeLines, recipeOf,
-  recipeText, unusedLines,
+  MAX_ITEM_GRAMS, MAX_RECIPE_CHARS, MAX_SERVINGS, type Recipe, type RecipeItem, isServings, itemsKcal, portionKcal, portionMeal, recipeLines, recipeText,
+  unusedLines,
 } from "../domain/recipe";
 import { Dialog } from "./Dialog";
 import { FoodDialog, formatPer100g } from "./FoodDialog";
@@ -62,12 +62,10 @@ function Input({ text, setText, onRecipe, onDone }: { text: string; setText: (t:
     request.current = own;
     setError(null);
     setLoading(true);
-    const result = await analyzeRecipe(lines, { signal: own.signal });
-    // Ohne Nährwerttabelle gelten die Werte der KI.
-    const foods = result.kind === "SUCCESS" ? await loadFoods().catch(() => []) : [];
+    const result = await analyzeRecipe(lines, await loadFoods().catch(() => []), { signal: own.signal });
     if (own.signal.aborted) return;
     setLoading(false);
-    if (result.kind === "SUCCESS") onRecipe(recipeOf(result.recipe, lines, foods));
+    if (result.kind === "SUCCESS") onRecipe(result.recipe);
     else setError(result);
   };
   const cancel = () => { request.current?.abort(); setLoading(false); };

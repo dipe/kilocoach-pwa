@@ -4,7 +4,8 @@
 
 import { type AiModel, type AiModels, type AiProvider, activateModel, addModel, readModels, removeModel } from "../domain/aiModels";
 import { MEAL_PROMPT, type MealEstimate, parseEstimate } from "../domain/estimate";
-import { type ParsedRecipe, parseRecipe, recipePrompt } from "../domain/recipe";
+import type { IndexedFood } from "../domain/food";
+import { type Recipe, candidatesOf, choicePrompt, parseChoices, parseRecipe, recipeOf, recipePrompt } from "../domain/recipe";
 import { type KilocoachDb, db } from "./db";
 
 interface Context { database?: KilocoachDb }
@@ -58,7 +59,7 @@ export const setActiveModel = (model: AiModel, context: Context = {}) => changeM
 export type EstimateFailure = "NO_KEY" | "NETWORK" | "RATE_LIMITED" | "INVALID_RESPONSE" | "UNAVAILABLE";
 type Failed = { kind: "FAILURE"; failure: EstimateFailure; /** Status und Meldung des Anbieters, nie der Key. */ detail?: string };
 export type EstimateResult = { kind: "SUCCESS"; estimate: MealEstimate } | Failed;
-export type RecipeResult = { kind: "SUCCESS"; recipe: ParsedRecipe } | Failed;
+export type RecipeResult = { kind: "SUCCESS"; recipe: Recipe } | Failed;
 
 /** Kostenlose Modelle brauchen oft länger als die 30 Sekunden des Originals. */
 const TIMEOUT_MS = 60_000;
@@ -133,10 +134,18 @@ export async function estimatePhoto(jpegBase64: string, options: AskOptions = {}
   return result.kind === "FAILURE" ? result : { kind: "SUCCESS", estimate: result.value };
 }
 
-/** Lässt das aktive Modell die Zutaten eines Rezepts zuordnen. Übertragen wird nur dessen Text. */
-export async function analyzeRecipe(lines: readonly string[], options: AskOptions = {}): Promise<RecipeResult> {
-  const result = await ask(recipePrompt(lines), null, (text) => parseRecipe(text, lines.length), { timeoutMs: RECIPE_TIMEOUT_MS, ...options });
-  return result.kind === "FAILURE" ? result : { kind: "SUCCESS", recipe: result.value };
+/**
+ * Lässt das aktive Modell die Zutaten eines Rezepts zuordnen: erst lesen, dann aus ähnlichen Einträgen von `foods` wählen.
+ * Übertragen werden nur der Text und diese Einträge. Ohne Nährwerttabelle gelten die Werte der KI.
+ */
+export async function analyzeRecipe(lines: string[], foods: readonly IndexedFood[], options: AskOptions = {}): Promise<RecipeResult> {
+  const own = { timeoutMs: RECIPE_TIMEOUT_MS, ...options };
+  const read = await ask(recipePrompt(lines), null, (text) => parseRecipe(text, lines.length), own);
+  if (read.kind === "FAILURE") return read;
+  const candidates = candidatesOf(read.value, lines, foods);
+  if (candidates.every((c) => c.length === 0)) return { kind: "SUCCESS", recipe: recipeOf(read.value, lines, []) };
+  const chosen = await ask(choicePrompt(read.value, lines, candidates), null, (text) => parseChoices(text, candidates), own);
+  return chosen.kind === "FAILURE" ? chosen : { kind: "SUCCESS", recipe: recipeOf(read.value, lines, chosen.value) };
 }
 
 async function ask<T>(

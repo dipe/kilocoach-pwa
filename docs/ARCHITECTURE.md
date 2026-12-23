@@ -117,7 +117,8 @@ Schemaänderungen bekommen in `src/data/db.ts` eine neue `version(n)`. Bestehend
 | `food.ts`, `composition.ts` | BLS-Suche; Zutaten, Schlösser, Portionen | `core-domain/food`, `core-domain/meal` |
 | `product.ts` | Antwort von Open Food Facts, Produktkarte | `integration-openfoodfacts`, `feature-intake` |
 | `estimate.ts`, `aiModels.ts` | Prompt, Auswertung der KI-Antwort, Modellliste | `ai-estimation`, `core-domain/settings` |
-| `recipe.ts` | Rezepttext lesen und ergänzen, Prompt, Abgleich mit dem BLS, Umrechnung auf eine Portion | – |
+| `recipe.ts` | Rezepttext lesen und ergänzen, beide Prompts, Auswahl der KI prüfen, Umrechnung auf eine Portion | – |
+| `foodCandidates.ts` | Ähnlich benannte BLS-Einträge zu einer Rezeptzutat, ohne fertige Gerichte | – |
 | `csv.ts` | Tabellen und ZIP | `core-data/backup` |
 | `manual.ts` | Aufbau der Bedienungsanleitung, Suche nach Ankern | – |
 | `format.ts` | Deutsche Zahlen- und Datumsformate | `core-ui/format` |
