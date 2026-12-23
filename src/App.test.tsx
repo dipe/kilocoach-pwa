@@ -327,3 +327,30 @@ it("Zielmarke und Einstellungen: Regler, Zielgewicht, Basisfaktor und Schritte-S
   fireEvent.click(button("Schritte-Sockel verringern"));
   expect(await screen.findByText("2.500")).toBeTruthy();
 });
+
+it("Wochenauswertung und Streak nach einem Nachtrag", async () => {
+  await onboard();
+  expect(screen.queryByText("Streak")).toBeNull();
+  const settings = (await db.kv.get("app"))!.value as { startDate: string };
+  const before = (n: number) => new Date(Date.parse(settings.startDate) - n * 864e5).toISOString().slice(0, 10);
+  const yesterday = before(1);
+  await db.kv.put({ key: "app", value: { ...settings, startDate: before(9) } });
+  expect(await screen.findByRole("img", { name: "Streak 0 Tage, nächstes Ziel 3 Tage" })).toBeTruthy();
+  location.hash = `#/mahlzeiten?tag=${yesterday}`;
+  await screen.findByRole("button", { name: "Hinzufügen" });
+  type("Name", "Essen");
+  type("kcal", "2082");
+  fireEvent.click(button("Hinzufügen"));
+  await waitFor(async () => expect(await db.intake.count()).toBe(1));
+  fireEvent.click(screen.getByRole("link", { name: "Start" }));
+  expect(await screen.findByRole("img", { name: "Streak 1 Tag, nächstes Ziel 3 Tage" })).toBeTruthy();
+  expect(screen.getByText(/^Gestern .*±0/)).toBeTruthy();
+
+  fireEvent.click(screen.getByRole("link", { name: /^Diese Woche/ }));
+  await screen.findByRole("heading", { name: "Wochen" });
+  expect(await screen.findByText("Soll: −300 kcal")).toBeTruthy();
+  expect(screen.getByText("Differenz zum Plan +300 kcal (weniger Defizit als geplant)")).toBeTruthy();
+  fireEvent.click(screen.getByRole("link", { name: /, ausgeglichen$/ }));
+  expect(await screen.findByText("Zählt in der Auswertung")).toBeTruthy();
+  expect(location.hash).toBe(`#/tagescheck?tag=${yesterday}`);
+});

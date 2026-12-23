@@ -4,7 +4,7 @@
 import { type DaySummary, type WeekSummary, summarizeWeek } from "./balance";
 import { type LogicalDate, daysBetween, maxDate, minusDays, weekOf } from "./time";
 
-/** So viele Tage vor heute werden auf fehlende Einträge geprüft; das deckt auch die laufende Woche ab. */
+/** So viele Tage vor heute werden auf fehlende Einträge geprüft. */
 export const OPEN_DAYS_WINDOW = 7;
 export const WEIGHT_DUE_AFTER_DAYS = 2;
 /** Größere Defizite erscheinen grau statt grün: sie sind kein Erfolg. */

@@ -15,6 +15,7 @@ import { ProfileScreen } from "./ui/ProfileScreen";
 import { SettingsScreen } from "./ui/SettingsScreen";
 import { TargetScreen } from "./ui/TargetScreen";
 import { WeightScreen } from "./ui/WeightScreen";
+import { WeeksScreen } from "./ui/WeeksScreen";
 import { hrefTo, useRoute } from "./ui/hooks";
 
 const TABS = [
@@ -33,7 +34,11 @@ const MORE = [
   { path: "mehr/zielmarke", label: "Zielmarke", render: (profile: Profile) => <TargetScreen profile={profile} /> },
   { path: "mehr/einstellungen", label: "Einstellungen", render: () => <SettingsScreen /> },
 ];
-const PAGES = [{ path: "tagescheck", label: "Tagescheck", render: () => <DayCheckScreen /> }, ...MORE];
+const PAGES = [
+  { path: "tagescheck", label: "Tagescheck", render: () => <DayCheckScreen /> },
+  { path: "wochen", label: "Wochen", render: () => <WeeksScreen /> },
+  ...MORE,
+];
 
 export function App() {
   const [persisted, setPersisted] = useState<boolean | null>(null);

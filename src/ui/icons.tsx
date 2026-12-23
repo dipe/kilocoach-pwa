@@ -11,6 +11,8 @@ const PATHS = {
   barcode: "M4 6v12M8 6v12M11 6v12M15 6v12M17 6v12M20 6v12",
   note: "M6 3h9l4 4v14H6zM9 11h7M9 15h7",
   drink: "M6 4h12l-2 16H8zM7 10h10",
+  flame: "M12 2c0 0-6 6-6 12a6 6 0 0 0 12 0c0-2.2-1-4-2.2-5.4-.3 1.4-1.1 2.4-2.1 2.9.5-3.1-.5-6.9-1.7-9.5z",
+  flag: "M7 21V4h11l-2.5 5 2.5 5H7",
 };
 
 export function Icon({ name, filled = false }: { name: keyof typeof PATHS; filled?: boolean }) {

@@ -135,8 +135,18 @@ a.hint { color: inherit; text-decoration: none; }
 .gauges h2 { margin: 0 0 8px; font-size: 1rem; }
 .gauges > a { color: inherit; text-decoration: none; }
 .gauges p { margin: 0; }
-.gauges .week { margin: 24px 0 4px; font-weight: 600; }
-.gauges .number { font-size: 1.6rem; white-space: nowrap; }
+.fan-link { text-align: center; }
+.fan-link h2 { text-align: left; }
+.gauges .week { margin: 6px 0 2px; font-weight: 600; }
+.gauges .number { font-size: 1.35rem; white-space: nowrap; }
+.gauges .fan-link .muted { font-size: 0.85rem; }
+.fan { display: block; width: 100%; max-width: 220px; margin: 0 auto; }
+.fan .fill { fill: currentColor; }
+.fan .muted { color: var(--muted); }
+.fan .outline { fill: color-mix(in srgb, var(--fg) 6%, transparent); stroke: var(--muted); stroke-width: 0.75; }
+.fan .today .outline { stroke: var(--fg); stroke-width: 2.25; }
+.fan text { fill: var(--muted); font-size: 10px; text-anchor: middle; dominant-baseline: central; }
+.fan .today text { fill: var(--fg); font-weight: 700; }
 .legend { grid-column: 1 / -1; padding: 12px 0 0; list-style: none; }
 ul.legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; font-size: 0.85rem; }
 .legend li::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--dot); }
@@ -166,3 +176,31 @@ a.row { text-decoration: none; }
 .stepper output { min-width: 4.5rem; font-size: 1.35rem; font-weight: 600; text-align: center; }
 input[type="range"] { display: block; width: 100%; min-height: 48px; margin: 0; accent-color: var(--accent); }
 .range { display: flex; justify-content: space-between; font-size: 0.85rem; }
+
+.badge { padding: 4px 10px; border-radius: 8px; background: color-mix(in srgb, var(--accent) 18%, transparent); font-size: 0.8rem; font-weight: 600; white-space: nowrap; }
+.badges { display: flex; flex-wrap: wrap; gap: 8px; }
+.streak svg { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.streak svg.filled { fill: currentColor; }
+.count { display: flex; align-items: center; gap: 8px; }
+.count svg { width: 32px; height: 32px; color: var(--intake); }
+.count strong { font-size: 2.2rem; line-height: 1; }
+.count .grow { flex: 1; font-weight: 600; }
+.milestones { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; }
+.milestones svg { width: 20px; height: 20px; color: var(--accent); }
+.bar { flex: 1; height: 8px; border-radius: 4px; background: color-mix(in srgb, var(--fg) 10%, transparent); overflow: hidden; }
+.bar span { display: block; height: 100%; border-radius: 4px; background: var(--accent); }
+.chain, .strip { display: grid; grid-template-columns: repeat(7, 1fr); margin: 0; padding: 0; list-style: none; text-align: center; }
+.chain li, .chain a { display: grid; place-content: center; justify-items: center; gap: 4px; min-height: 48px; color: var(--muted); font-size: 0.75rem; text-decoration: none; }
+.dot { width: 14px; height: 14px; border: 2px solid var(--muted); border-radius: 50%; }
+.dot.full { border-color: currentColor; background: currentColor; }
+.dot.neutral { color: var(--fg); }
+.dot.open, .dot.before_start { border-style: dashed; }
+.dot.today { border-color: var(--fg); }
+.dot.future { opacity: 0.35; }
+.week-card h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.week-card p { margin: 0; }
+.week-card .badges { margin-top: 8px; }
+.strip { margin: 8px -8px 0; }
+.strip li, .strip a { display: grid; align-content: center; min-height: 48px; color: inherit; font-size: 0.8rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.strip span { min-height: 1.3em; }
+.strip small { color: var(--muted); font-weight: 400; }
